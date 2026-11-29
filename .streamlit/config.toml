@@ -1,0 +1,17 @@
+# Cau hinh Streamlit cho dashboard (TV6). Streamlit doc file nay o thu muc goc repo (ca tren Community Cloud).
+[theme]
+base = "light"
+primaryColor = "#0072B2"              # Okabe-Ito xanh duong (mau chinh, cung khuon slide va hinh bao cao)
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#F2F5F8"
+textColor = "#222222"
+font = "sans serif"
+
+[browser]
+gatherUsageStats = false
+
+[client]
+toolbarMode = "viewer"                # nguoi xem khong thay menu phat trien
+
+[server]
+runOnSave = false
