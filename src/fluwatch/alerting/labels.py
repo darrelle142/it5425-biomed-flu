@@ -92,12 +92,26 @@ def _shift_forward(df: pd.DataFrame, col: str, weeks: int) -> pd.Series:
     return pd.Series(m["_v"].to_numpy(), index=df.index)
 
 
+def onset_date_column(milestones: pd.DataFrame) -> str | None:
+    """Cột chứa NGÀY khởi phát trong file của TV3: 'onset_date' (bản main 24/11) hoặc
+    'onset_week' khi cột này là kiểu ngày (bản TV3 28/11). Không có thì None."""
+    if "onset_date" in milestones:
+        return "onset_date"
+    if "onset_week" in milestones and pd.api.types.is_datetime64_any_dtype(milestones["onset_week"]):
+        return "onset_week"
+    return None
+
+
 def onset_from_milestones(milestones: pd.DataFrame) -> pd.DataFrame:
     """Mốc khởi phát của TV3 -> (state, season, onset_week_ili = ngày, onset_baseline)."""
+    col = onset_date_column(milestones)
+    if col is None or "baseline" not in milestones:
+        raise ValueError("season_milestones.parquet sai hợp đồng: cần cột baseline và ngày khởi phát "
+                         "('onset_date', hoặc 'onset_week' kiểu ngày). Có: " + ", ".join(map(str, milestones.columns)))
     m = milestones.copy()
     m["state"], m["season"] = m["state"].astype(str), m["season"].astype(str)
     return pd.DataFrame({"state": m["state"], "season": m["season"],
-                         "onset_week_ili": pd.to_datetime(m["onset_date"]), "onset_baseline": m["baseline"]})
+                         "onset_week_ili": pd.to_datetime(m[col]), "onset_baseline": m["baseline"]})
 
 
 def build_labels(df: pd.DataFrame, milestones: pd.DataFrame | None = None) -> pd.DataFrame:

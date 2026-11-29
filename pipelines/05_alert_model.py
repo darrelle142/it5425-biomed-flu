@@ -31,11 +31,15 @@ log = logging.getLogger("05")
 
 import pandas as pd  # noqa: E402
 
-ms_path = ROOT / "data" / "business" / "season_milestones.parquet"
+import os  # noqa: E402
+
+# FLUWATCH_MILESTONES: đường dẫn file mốc mùa khác (vd. bản TV3 chưa gộp) để chạy thử; mặc định file của kho
+ms_path = Path(os.environ.get("FLUWATCH_MILESTONES", ROOT / "data" / "business" / "season_milestones.parquet"))
+log.info("Mốc mùa: %s", ms_path)
 milestones = pd.read_parquet(ms_path) if ms_path.exists() else None
-if milestones is None or "onset_date" not in milestones:
-    log.info("CẢNH BÁO: chưa có season_milestones.parquet (TV3, có onset_date): tự tính tuần khởi phát")
-    milestones = None
+if milestones is None:
+    log.info("CẢNH BÁO: chưa có season_milestones.parquet (TV3): tự tính tuần khởi phát")
+# file có nhưng sai hợp đồng -> build_labels báo lỗi rõ ràng, không âm thầm tự tính
 df = add_features(build_labels(load_flu_week(), milestones))
 log.info("Nhãn khởi phát lấy từ: %s", df["onset_source"].iloc[0])
 log.info("Bảng: %d dòng, %d bang", len(df), df["state"].nunique())

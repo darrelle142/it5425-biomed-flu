@@ -128,3 +128,13 @@ def test_forecast_threshold_column_matches_alert_level():
     assert ((fc["alert_level"] == "cao") == (fc["prob_exceed"] >= fc["threshold"])).all()
     tv = fc[fc["alert_level"] == "trung_binh"]
     assert (tv["prob_exceed"] >= tv["threshold"] / 2).all()
+def test_milestones_tv3_format_and_bad_contract():
+    """Bản TV3 28/11: onset_week là ngày, không có onset_date. File thiếu ngày khởi phát phải báo lỗi, không âm thầm."""
+    import pytest
+    from fluwatch.alerting.labels import onset_from_milestones
+    d = pd.Timestamp("2025-11-22")
+    a = onset_from_milestones(pd.DataFrame({"state": ["ca"], "season": ["2025-26"], "onset_date": [d], "onset_week": [8], "baseline": [2.0]}))
+    b = onset_from_milestones(pd.DataFrame({"state": ["ca"], "season": ["2025-26"], "onset_week": [d], "baseline": [2.0]}))
+    assert a["onset_week_ili"].iloc[0] == d == b["onset_week_ili"].iloc[0]
+    with pytest.raises(ValueError):
+        onset_from_milestones(pd.DataFrame({"state": ["ca"], "season": ["2025-26"], "onset_week": [8], "baseline": [2.0]}))
