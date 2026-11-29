@@ -1,0 +1,73 @@
+{
+  "data_version": "Bản trên máy (data/business/) · commit 45eadfc8",
+  "last_week": "2026-11-21",
+  "describe": {
+    "season": "2024-25",
+    "peak_rate": 16.780778234950034,
+    "peak_week": "2025-02-08",
+    "peak_season_week": 19,
+    "peak_n_high": 48,
+    "max_n_high": 48,
+    "first_wave_rate": 11.718925831215243,
+    "first_wave_week": "2025-01-04",
+    "peak_rank_nhsn": 1,
+    "n_seasons_nhsn": 4,
+    "peak_rates_by_season": {
+      "2024-25": 16.78,
+      "2025-26": 12.78,
+      "2022-23": 8.11,
+      "2023-24": 6.55
+    },
+    "hosp_total": 551438,
+    "hosp_by_season": {
+      "2022-23": 228725,
+      "2023-24": 247152,
+      "2024-25": 551438,
+      "2025-26": 336925
+    },
+    "onset_median_week": 11.0,
+    "onset_median_date": "2024-12-14",
+    "onset_median_history": 8.0,
+    "onset_history_seasons": 7,
+    "severity_median": 17.93,
+    "severity_by_season": {
+      "2021-22": 1.85,
+      "2022-23": 9.91,
+      "2023-24": 6.69,
+      "2024-25": 17.93,
+      "2025-26": 13.24
+    },
+    "us_high_threshold": 8.04,
+    "weeks_us_high": 10
+  },
+  "retro_alert": {
+    "season": "2024-25",
+    "trained_through": "2023-24",
+    "train_seasons": [
+      "2022-23",
+      "2023-24"
+    ],
+    "n_train_base": 4581,
+    "threshold_base": 0.04266556717056131,
+    "states_reached_high": 51,
+    "states_alerted_by_first_high": 51,
+    "states_alerted_after_first_high": 0,
+    "states_never_alerted": 0,
+    "lead_weeks_median": 1.0,
+    "lead_weeks_q25_q75": [
+      1.0,
+      2.0
+    ],
+    "lead_counts": {
+      "0": 9,
+      "1": 20,
+      "2": 11,
+      "3": 3,
+      "4": 4,
+      "5": 2,
+      "6": 1,
+      "7": 1
+    },
+    "states_alerted_never_high": 0
+  }
+}
