@@ -38,7 +38,7 @@ NHSN_BASE_YEARS = (2023, 2025)
 MISSING_FLAGS = {"missing_ili": "ili_pct", "missing_hosp": "rate_flu", "missing_ed": "ed_pct_flu",
                  "missing_lab": "lab_pct_pos", "missing_wval": "wval", "missing_weather": "abs_humidity",
                  "missing_pm25": "pm25_mean", "missing_vax": "flu_vax_pct"}
-MILESTONE_COLS = ["baseline", "onset_week", "peak_week", "peak_value", "severity", "source"]
+MILESTONE_COLS = ["baseline", "onset_week", "onset_date", "peak_week", "peak_date", "peak_value", "severity", "severity_level", "source"]
 LEVEL_NAMES = ["rat_thap", "thap", "trung_binh", "cao", "rat_cao"]   # 0..4 theo CDC
 # EPA cong bo file nam hien tai tung phan: dau nam nhieu bang chi co vai tram (MT 15-18 tram -> 1 tram tu 10/01/2026).
 # Trong NAM MOI NHAT cua EPA, tuan co so tram < EPA_MIN_SITE_SHARE x trung vi cua bang cac nam EPA_SITE_BASE_YEARS
@@ -351,10 +351,13 @@ def build_fact_season_summary(paths, fact):
                 on=["state", "season"], how="outer")
     # Cho trong cho TV3 (season_milestones.parquet), dung kieu de ghep vao khong phai doi
     s["baseline"] = np.nan
-    s["onset_week"] = pd.Series(pd.NaT, index=s.index, dtype="datetime64[ns]")
-    s["peak_week"] = pd.Series(pd.NaT, index=s.index, dtype="datetime64[ns]")
+    s["onset_week"] = pd.Series(pd.NA, index=s.index, dtype="Int64")
+    s["onset_date"] = pd.Series(pd.NaT, index=s.index, dtype="datetime64[ns]")
+    s["peak_week"] = pd.Series(pd.NA, index=s.index, dtype="Int64")
+    s["peak_date"] = pd.Series(pd.NaT, index=s.index, dtype="datetime64[ns]")
     s["peak_value"] = np.nan
-    s["severity"] = pd.Series(pd.NA, index=s.index, dtype="string")
+    s["severity"] = np.nan
+    s["severity_level"] = pd.Series(pd.NA, index=s.index, dtype="string")
     s["source"] = pd.Series(pd.NA, index=s.index, dtype="string")
     s["is_current_season"] = (s["season"] == fact.loc[fact.week.idxmax(), "season"]).astype(bool)
     for c in ("weeks_in_data", "ili_weeks", "hosp_weeks", "weeks_cdc_high", "vax_month"):
