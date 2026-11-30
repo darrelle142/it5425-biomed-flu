@@ -39,7 +39,7 @@ FLU_WEEK_COLS = [
 ]
 DIM_STATE_COLS = ["state", "state_name", "hhs_region", "population", "contiguous", "cluster_id"]
 DIM_TIME_COLS = ["week", "epiweek", "season", "season_week", "year", "month", "holiday_week"]
-MILESTONE_COLS = ["baseline", "onset_week", "peak_week", "peak_value", "severity", "source"]
+MILESTONE_COLS = ["baseline", "onset_week", "onset_date", "peak_week", "peak_date", "peak_value", "severity", "severity_level", "source"]
 SEASON_SUMMARY_COLS = ["state", "season", "flu_vax_pct"] + MILESTONE_COLS
 
 PRELIM_WEEKS = 4                      # 4 tuan gan nhat la so lieu so bo
@@ -251,7 +251,8 @@ def _season_summary_from_samples():
 # ============================== Kieu du lieu va thu tu cot ==============================
 
 INT_COLS = ["epiweek", "season_week", "cdc_level", "holiday_week", "winter_break", "weeks_to_holiday",
-            "hhs_region", "population", "year", "month", "num_ili", "num_patients"]
+            "hhs_region", "population", "year", "month", "num_ili", "num_patients",
+            "onset_week", "peak_week"]
 
 
 def _finalize(df, cols, sort):
