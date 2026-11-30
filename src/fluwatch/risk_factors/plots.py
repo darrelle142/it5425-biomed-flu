@@ -169,8 +169,10 @@ def shaman(summary, t_null, path):
     verdict = "thấp hơn có ý nghĩa" if p < 0.05 else "không thấp hơn có ý nghĩa"
     ax.set_title(f"Trước khởi phát, độ ẩm {verdict} so với ngẫu nhiên "
                  f"({summary['t_obs']:+.2f} g/m³, p = {p:.4f})", fontsize=10, loc="left")
+    skipped = summary.get("skipped_seasons") or ""
     fig.text(0.01, -0.06, f"{summary['n_pairs']} bang-mùa, {summary['n_states']} bang lục địa + DC; "
-             f"{len(t_null)} hoán vị. BẢN TẠM: bỏ mùa {summary['skipped_seasons']}, mốc khởi phát chưa áp dụng định nghĩa mới.",
+             f"{len(t_null)} hoán vị. Mốc khởi phát của TV3 (từ 2016-17 phải có xét nghiệm dương tính ≥ 2%); "
+             + (f"bỏ mùa {skipped}." if skipped else "không bỏ mùa nào."),
              fontsize=8, color=OKABE["grey"])
     fig.savefig(path)
     plt.close(fig)
