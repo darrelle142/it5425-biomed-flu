@@ -2,7 +2,7 @@
 
 # Mô hình cảnh báo sớm và đánh giá
 
-Chương này trả lời RQ5: *trong 1–2 tuần tới, một bang có vượt ngưỡng báo động không?* Toàn bộ kết quả được tạo lại bằng một lệnh: `python pipelines/05_alert_model.py`. Mọi số trong chương lấy từ bản dữ liệu khóa `v2026-11-28` trên Hugging Face, với mốc mùa sinh lại bằng code Chương 3 trên cùng bản dữ liệu.
+Chương này trả lời RQ5: *trong 1–2 tuần tới, một bang có vượt ngưỡng báo động không?* Toàn bộ kết quả được tạo lại bằng một lệnh: `python pipelines/05_alert_model.py`. Mọi số trong chương lấy từ bản dữ liệu khóa `v2026-11-30` trên Hugging Face (mốc mùa theo định nghĩa chốt ngày 30/11, cùng bản với Chương 3 và 4).
 
 ## Nhãn và dữ liệu huấn luyện
 
