@@ -23,26 +23,22 @@ def setup_style():
 
 
 def _national_ili_by_week(df: pd.DataFrame, group_cols: list[str]) -> pd.DataFrame:
-    sub = df.copy()
-    if {'num_ili', 'num_patients'}.issubset(sub.columns):
-        sub = sub[sub['ili_pct'].notna()].copy()
-        agg = sub.groupby(group_cols, as_index=False).agg(
-            num_ili=('num_ili', 'sum'),
-            num_patients=('num_patients', 'sum'),
-            ili_mean=('ili_pct', 'mean'),
-            is_preliminary=('is_preliminary', 'any') if 'is_preliminary' in sub.columns else ('ili_pct', lambda _: False),
-        )
-        agg['ili_pct'] = np.where(
-            agg['num_patients'] > 0,
-            agg['num_ili'] / agg['num_patients'] * 100.0,
-            agg['ili_mean'],
-        )
-        return agg
-
-    return sub.groupby(group_cols, as_index=False).agg(
-        ili_pct=('ili_pct', 'mean'),
+    """ILI toan quoc = trung binh ili_pct cac bang co trong so dan so bang (nhu wILI cua CDC; chot 30/11, nhat ky Q18).
+    Truoc day lay tong num_ili / tong num_patients (= ILI khong trong so cua CDC), khac cach gop theo dan so cua ca kho
+    va cua dashboard. Doi chieu voi CDC wILI toan quoc (Delphi fluview_ilinet/wili/nation): lech trung binh 0,045 diem %."""
+    sub = df[df['ili_pct'].notna()].copy()
+    if 'population' not in sub.columns:
+        from fluwatch.warehouse.load import load_dim_state
+        sub['population'] = sub['state'].map(load_dim_state().set_index('state')['population'])
+    sub['population'] = pd.to_numeric(sub['population'], errors='coerce').astype(float)
+    sub['w_ili'] = sub['ili_pct'] * sub['population']
+    agg = sub.groupby(group_cols, as_index=False).agg(
+        w_ili=('w_ili', 'sum'),
+        population=('population', 'sum'),
         is_preliminary=('is_preliminary', 'any') if 'is_preliminary' in sub.columns else ('ili_pct', lambda _: False),
     )
+    agg['ili_pct'] = agg['w_ili'] / agg['population']
+    return agg.drop(columns=['w_ili', 'population'])
 
 
 def plot_season_overlay(df: pd.DataFrame, output_dir: Path, current_season: str = None, recent_season: str = None):
