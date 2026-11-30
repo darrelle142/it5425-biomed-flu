@@ -46,6 +46,8 @@
 | (b) Bản 24/11 (mức nền theo lịch) | 520 | −0,075 | +0,042 | 0,0009 |
 | (c) Như (a), bỏ điều kiện xét nghiệm | 437 | +0,006 | +0,028 | 0,30 |
 
+**Lưu ý khi đọc `reports/tv4/shaman_do_nhay.csv`:** cột `mo_ta` có dấu phẩy và được đặt trong ngoặc kép. Đừng tách cột bằng `cut -d,` hay tách chuỗi theo dấu phẩy, vì dòng (c) sẽ bị lệch cột (ví dụ cột p hiện thành 0,109, thực ra là cận trên của khoảng giả thuyết 0). Hãy đọc bằng `pandas.read_csv` hoặc Excel. Số đúng của dòng (c): 437 bang-mùa, p = 0,2954 (≈ 0,30).
+
 Kết quả chính là (a), chọn trước khi tính (b), (c). Có xét nghiệm xác nhận thì cùng chiều Shaman với cả hai cách tính mức nền; bỏ điều kiện xét nghiệm thì liên hệ mất (22% "khởi phát" từ 2016-17 rơi vào tuần xét nghiệm dương tính < 2%). Câu "tín hiệu rõ hơn gấp ba lần" trong Chương 4 cũ đã bỏ. Tương quan trễ, Negative Binomial và what-if không dùng mốc khởi phát nên không đổi (đã đối chiếu: chênh lệch bằng 0).
 
 **TV5 (số trên CI, chưa đưa vào Chương 5):** mô hình khởi phát AUC 0,833 (bản đầy đủ) và 0,658 (bản base), trước đây 0,820 và 0,672. Mô hình vượt ngưỡng 1 tuần AUC 0,993 [0,990–0,996]. Backtest như lúc công bố: 45 bang được báo trước tuần Cao đầu tiên, tầm báo trước trung vị 1 tuần.
