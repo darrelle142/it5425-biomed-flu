@@ -2,7 +2,7 @@
 
 # Mô hình cảnh báo sớm và đánh giá
 
-Chương này trả lời RQ5: *trong 1–2 tuần tới, một bang có vượt ngưỡng báo động không?* Toàn bộ kết quả được tạo lại bằng một lệnh: `python pipelines/05_alert_model.py`.
+Chương này trả lời RQ5: *trong 1–2 tuần tới, một bang có vượt ngưỡng báo động không?* Toàn bộ kết quả được tạo lại bằng một lệnh: `python pipelines/05_alert_model.py`. Mọi số trong chương lấy từ bản dữ liệu khóa `v2026-11-28` trên Hugging Face, với mốc mùa sinh lại bằng code Chương 3 trên cùng bản dữ liệu.
 
 ## Nhãn và dữ liệu huấn luyện
 
@@ -26,7 +26,7 @@ Chia theo **mùa**, không xáo trộn. Mô hình vượt ngưỡng huấn luy�
 
 Lịch sử nhập viện giả lập 2010–2023 (kế hoạch v2 mục 7) không dùng, vì NHSN thật đã có đủ 3 mùa có mức *cao* (532 dòng dương để huấn luyện). Quyết định này đã được người quản lý tiến độ đồng ý và ghi vào `docs/ke_hoach.md`. Các tuần NHSN báo cáo ít (5–10/2024, cột `low_reporting`) bị loại khỏi huấn luyện và đánh giá vì nhãn mức CDC ở các tuần này không đáng tin; tập huấn luyện vượt ngưỡng còn 7.066 dòng.
 
-**Nhãn khởi phát** lấy từ mốc mùa của Chương 3 (`season_milestones.parquet`), để cả nhóm dùng một định nghĩa khởi phát: 3 tuần liên tiếp ≥ mức nền và, từ mùa 2016-17, tuần đầu có xét nghiệm dương tính ≥ 2%.
+**Nhãn khởi phát** lấy từ mốc mùa của Chương 3 (`season_milestones.parquet`), để cả nhóm dùng một định nghĩa khởi phát: 3 tuần liên tiếp ≥ mức nền và, từ mùa 2016-17, tuần đầu có xét nghiệm dương tính ≥ 2% (thiếu số cấp bang thì lấy trung vị vùng HHS). Mức nền tính trên các tuần không có cúm (xét nghiệm dương tính < 2%) của tối đa 3 mùa trước. Riêng mùa 2019-20 chỉ xét đến tuần thứ 24 của mùa (14/3/2020), vì sóng COVID-19 đầu tiên làm ILI tăng giả sau đó.
 
 **Tầm dự báo tính từ đâu.** Mô hình dùng số liệu của tuần *t* để dự báo tuần *t* + 1 và *t* + 2. Số NHSN và ILINet của tuần *t* được công bố khoảng một tuần sau (backtest bên dưới giả định đúng như vậy). Vì thế, tính từ lúc có số liệu, dự báo "1 tuần" thực chất là ước lượng tuần đang diễn ra, còn dự báo "2 tuần" mới là báo trước khoảng 1 tuần. Dashboard ghi rõ tuần đích (`target_week`) thay vì chỉ ghi "1 tuần tới".
 
@@ -39,6 +39,8 @@ Hồi quy logistic (chuẩn hóa biến, hệ số phạt L2 mặc định) vớ
 - độ ẩm tuyệt đối bất thường `ah_anomaly`; tuần trong mùa `season_week`.
 
 Có ba biến thể lồng nhau: **chỉ nhập viện** (`nhsn`), **nhập viện + ILI** (`base`) và **thêm cấp cứu `ed_pct_flu` và nước thải `wval`** (`full`). Khi dự báo, mỗi bang dùng biến thể đầy đủ nhất mà nó có số liệu. So sánh với **hai mô hình nền**: (1) *persistence*: "tuần tới ở mức *cao* nếu tuần này ở mức *cao*" (0/1); (2) **hiện trạng**: dùng thẳng tỉ lệ nhập viện hiện tại chia ngưỡng *cao* làm điểm số, không cần học gì. Mô hình nền thứ hai mạnh hơn nhiều và là phép thử thật: mô hình chỉ có giá trị nếu hơn được việc nhìn số nhập viện tuần này. Riêng với khởi phát, mô hình nền là tỉ số ILI / mức nền hiện tại.
+
+**Mô hình đánh giá và mô hình vận hành.** Mọi số đánh giá trong chương này dùng mô hình học đến mùa 2024-25, để mùa 2025-26 được giữ riêng làm mùa kiểm tra. Dự báo thật cho mùa đang diễn ra (dòng `split = live` mà dashboard hiển thị) dùng **mô hình vận hành**: cùng cách xây dựng nhưng học mọi mùa đã kết thúc, hiện là đến hết 2025-26 (661 dòng dương thay vì 532). "Mùa đã kết thúc" được tính tự động từ dữ liệu, nên sang năm mô hình tự học thêm mùa 2026-27. Mỗi dòng dự báo ghi mùa cuối mô hình đã học (`trained_through`) và ngưỡng đã dùng (`threshold`).
 
 Ngưỡng phát cảnh báo chọn bằng **Youden's J** trên tập huấn luyện. Trong file dự báo, *cao* = xác suất ≥ ngưỡng và *trung bình* = xác suất ≥ một nửa ngưỡng. Đây là **mức của mô hình**, không phải mức CDC.
 
@@ -74,9 +76,9 @@ AUC chỉ cao một phần vì nhiều bang đã ở mức *cao* từ trước. 
 
 **Hiệu chỉnh.** Kiểm định Hosmer-Lemeshow (10 nhóm, bậc tự do g − 2) không bác bỏ hiệu chỉnh tốt ở dự báo 1 tuần (p = 0,99). Ở dự báo 2 tuần thì có bác bỏ ở mức 5% (p = 0,037 với mô hình đầy đủ): mô hình đánh giá quá cao xác suất ở vùng 0,4–0,9. Vì vậy dashboard nên hiển thị mức cảnh báo hơn là con số phần trăm chính xác cho tầm 2 tuần.
 
-**Ngưỡng.** Ngưỡng Youden của mô hình *nhập viện + ILI* là 0,047 (1 tuần). Trên mùa test, ngưỡng này cho độ nhạy 0,99, độ đặc hiệu 0,93, nhưng giá trị dự đoán dương chỉ 0,47: khoảng một nửa số báo động là báo giả. Với tầm 2 tuần, ngưỡng 0,055 cho độ nhạy 0,91, độ đặc hiệu 0,91 và giá trị dự đoán dương 0,36. Tỉ lệ dương thấp (5,5%) khiến ngưỡng Youden ưu tiên không bỏ sót. Với mục đích chuẩn bị giường bệnh, đó là lựa chọn chấp nhận được.
+**Ngưỡng.** Mỗi biến thể có ngưỡng Youden riêng. Với mô hình *nhập viện + ILI* (1 tuần), ngưỡng 0,047 cho độ nhạy 0,99, độ đặc hiệu 0,93, nhưng giá trị dự đoán dương chỉ 0,47: khoảng một nửa số báo động là báo giả. Với tầm 2 tuần, ngưỡng 0,055 cho độ nhạy 0,91, độ đặc hiệu 0,91 và giá trị dự đoán dương 0,36. Mô hình đầy đủ (thêm cấp cứu, nước thải), biến thể dashboard dùng cho phần lớn các bang, có ngưỡng cao hơn (0,121 và 0,097) nên ít báo giả hơn một chút: giá trị dự đoán dương 0,57 (1 tuần) và 0,43 (2 tuần), độ nhạy 0,95 và 0,87. Đây là các số Chương 6 trích dẫn. Tỉ lệ dương thấp (5,5%) khiến ngưỡng Youden ưu tiên không bỏ sót. Với mục đích chuẩn bị giường bệnh, đó là lựa chọn chấp nhận được.
 
-**Khởi phát.** Với nhãn khởi phát chung của Chương 3, mô hình khởi phát đạt AUC 0,820 [0,767–0,870] (bản đầy đủ) và 0,672 (bản base), **thua** mô hình nền chỉ dùng tỉ số ILI / mức nền (0,872 [0,830–0,910]; DeLong p = 0,010 với bản đầy đủ). Bản đầy đủ còn lệch xác suất (Hosmer-Lemeshow p = 0,002). Kết luận: để báo khởi phát, theo dõi ILI so với mức nền là đủ và tốt hơn mô hình logistic; dashboard dùng chính tỉ số này. Ở bản đầu, khi TV5 tự tính khởi phát không có điều kiện xét nghiệm, mô hình trông ngang mô hình nền (0,858 so với 0,869): một phần khả năng dự báo khi đó đến từ các khởi phát giả mà chính ILI tạo ra. Mẫu test nhỏ (412 dòng, 82 dương).
+**Khởi phát.** Với nhãn khởi phát chung của Chương 3, mô hình khởi phát đạt AUC 0,833 [0,776–0,886] (bản đầy đủ) và 0,607 (bản base), **không hơn** mô hình nền chỉ dùng tỉ số ILI / mức nền (0,845 [0,805–0,887]; DeLong p = 0,66 với bản đầy đủ). Bản đầy đủ còn lệch xác suất (Hosmer-Lemeshow p < 10⁻⁶). Kết luận: để báo khởi phát, theo dõi ILI so với mức nền là đủ, mô hình logistic không đem lại thêm gì; dashboard dùng chính tỉ số này. Ở bản đầu, khi TV5 tự tính khởi phát không có điều kiện xét nghiệm, mô hình trông ngang mô hình nền (0,858 so với 0,869); với định nghĩa trung gian (xét nghiệm nhưng chưa dùng tuần không có cúm để tính mức nền), mô hình thua nền (0,820 so với 0,872, p = 0,010). Kết luận "logistic không hơn ILI / mức nền" đứng vững qua cả ba định nghĩa, nhưng con số cụ thể phụ thuộc định nghĩa khởi phát. Mẫu test nhỏ (371 dòng, 84 dương).
 
 ## Backtest mùa 2025-26 đúng như lúc công bố
 
