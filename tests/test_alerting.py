@@ -118,3 +118,13 @@ def test_chapter_number_formatting():
     assert _p(0.0099) == "p = 0,010"
     assert _p(0.00055) == "p = 0,0006"
     assert _p(None) == "–"
+
+
+def test_forecast_threshold_column_matches_alert_level():
+    from fluwatch.alerting.models import build_alert_forecast, fit_all
+    df = _toy_df()
+    fc = build_alert_forecast(df, fit_all(df), fit_all(df, train_last="2025-26"))
+    assert fc["threshold"].notna().all() and fc["threshold"].between(0, 1).all()
+    assert ((fc["alert_level"] == "cao") == (fc["prob_exceed"] >= fc["threshold"])).all()
+    tv = fc[fc["alert_level"] == "trung_binh"]
+    assert (tv["prob_exceed"] >= tv["threshold"] / 2).all()
