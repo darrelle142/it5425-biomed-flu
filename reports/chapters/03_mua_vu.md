@@ -1,4 +1,5 @@
 <!-- Nguoi phu trach: TV3. Chi sua file nay. -->
+
 <!--
 HUONG DAN (phan nay khong hien trong bao cao):
 - Viet bang Markdown. Muc: "## Ten muc", muc nho: "### Ten muc nho". Khong tu danh so (tu dong danh so).
@@ -39,13 +40,13 @@ Trước khi xác định các mốc dịch tễ, bốn quy tắc làm sạch ng
 
 Các mốc dịch tễ học được chuẩn hóa theo phương pháp của CDC Hoa Kỳ [@cdc_fluview; @cdc_nhsn_hrd]:
 
-| Chỉ tiêu / Cột | Định nghĩa và quy tắc tính | Kiểu / Giá trị |
-| --- | --- | --- |
-| `baseline` | Trung bình cộng 2 lần độ lệch chuẩn ($\bar{x} + 2s$) trên tập tuần không có cúm của tối đa 3 mùa hợp lệ gần nhất trước đó. Tuần không có cúm ưu tiên xác định khi trung vị trượt 3 tuần của `lab_pct_pos < 2%` trong ít nhất 3 tuần liên tiếp; nếu số mẫu $\le 5$ tuần thì lùi về các tuần cuối mùa (`season_week >= 34`). Mùa `2010-11` không có mùa trước hợp lệ nên `baseline` để trống (`NaN`). | `float64` (theo đơn vị của `source`) |
-| `onset_week`, `onset_date` | Tuần đầu tiên trong mùa (`season_week`) và ngày kết thúc tuần của chuỗi **3 tuần liên tiếp** có `signal_value >= baseline`, đồng thời từ mùa `2016-17` tuần đầu tiên ở nguồn `ili` phải đạt `lab_pct_pos >= 2,0%` (sau bù trung vị vùng HHS). | `Int64`, `datetime64[us]` |
-| `peak_week`, `peak_date`, `peak_value` | Tuần đạt giá trị cực đại của `signal_value` trong các tuần có lưu hành cúm (giới hạn `season_week <= 24` với mùa `2019-20`), chỉ chốt với các mùa đã hoàn tất (`season_week >= 34`). | `Int64`, `datetime64[us]`, `float64` |
-| `severity`, `severity_level` | Giá trị đỉnh tỷ lệ nhập viện `rate_flu` (ca/100.000 dân theo NHSN) và nhãn mức độ nặng tương ứng theo thang phân loại CDC trong mùa đã hoàn tất, áp dụng từ mùa `2021-22` trở đi. | `float64`, `string` (`rat_thap`, `thap`, `trung_binh`, `cao`, `rat_cao`) |
-| `season_phase` | Nhãn pha theo từng tuần: trước tuần khởi phát là `chua_bat_dau`; từ tuần khởi phát đến trước tuần đỉnh (hoặc mùa đang diễn ra chưa chốt đỉnh) là `dang_len`; đúng tuần đỉnh là `dinh`; sau tuần đỉnh là `dang_giam` (để `NA` nếu chưa tính được `baseline`). | `string` (`4` nhãn pha) |
+| Chỉ tiêu / Cột                            | Định nghĩa và quy tắc tính                                                                                                                                                                                                                                                                                                                                                                                                                                                     | Kiểu / Giá trị                                                                      |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------- |
+| `baseline`                                 | Trung bình cộng 2 lần độ lệch chuẩn ($\bar{x} + 2s$) trên tập tuần không có cúm của tối đa 3 mùa hợp lệ gần nhất trước đó. Tuần không có cúm ưu tiên xác định khi trung vị trượt 3 tuần của `lab_pct_pos < 2%` trong ít nhất 3 tuần liên tiếp; nếu số mẫu $\le 5$ tuần thì lùi về các tuần cuối mùa (`season_week >= 34`). Mùa `2010-11` không có mùa trước hợp lệ nên `baseline` để trống (`NaN`). | `float64` (theo đơn vị của `source`)                                           |
+| `onset_week`, `onset_date`               | Tuần đầu tiên trong mùa (`season_week`) và ngày kết thúc tuần của chuỗi **3 tuần liên tiếp** có `signal_value >= baseline`, đồng thời từ mùa `2016-17` tuần đầu tiên ở nguồn `ili` phải đạt `lab_pct_pos >= 2,0%` (sau bù trung vị vùng HHS).                                                                                                                                                                                       | `Int64`, `datetime64[us]`                                                          |
+| `peak_week`, `peak_date`, `peak_value` | Tuần đạt giá trị cực đại của `signal_value` trong các tuần có lưu hành cúm (giới hạn `season_week <= 24` với mùa `2019-20`), chỉ chốt với các mùa đã hoàn tất (`season_week >= 34`).                                                                                                                                                                                                                                                             | `Int64`, `datetime64[us]`, `float64`                                             |
+| `severity`, `severity_level`             | Giá trị đỉnh tỷ lệ nhập viện `rate_flu` (ca/100.000 dân theo NHSN) và nhãn mức độ nặng tương ứng theo thang phân loại CDC trong mùa đã hoàn tất, áp dụng từ mùa `2021-22` trở đi.                                                                                                                                                                                                                                                                 | `float64`, `string` (`rat_thap`, `thap`, `trung_binh`, `cao`, `rat_cao`) |
+| `season_phase`                             | Nhãn pha theo từng tuần: trước tuần khởi phát là `chua_bat_dau`; từ tuần khởi phát đến trước tuần đỉnh (hoặc mùa đang diễn ra chưa chốt đỉnh) là `dang_len`; đúng tuần đỉnh là `dinh`; sau tuần đỉnh là `dang_giam` (để `NA` nếu chưa tính được `baseline`).                                                                                                                                                              | `string` (`4` nhãn pha)                                                           |
 
 : Định nghĩa các cột mốc mùa và nhãn pha dịch trong `season_milestones.parquet` và `season_phase.parquet`
 
@@ -63,25 +64,25 @@ Tính đến tuần dữ liệu mới nhất trong kho (`2026-11-14`, tức `sea
 
 ### Độ nặng và tiến độ qua các mùa lịch sử (RQ2)
 
-Xét `15` mùa hoàn tất hợp lệ từ `2010-11` đến `2025-26` (loại `2020-21`), trong đó `14` mùa từ `2011-12` đến `2025-26` có đầy đủ `baseline` và mốc khởi phát (`669` quan sát `(bang, mùa)` có `onset_week` hợp lệ), phân bố tuần khởi phát lệch phải rõ rệt với trung vị toàn bộ là **tuần thứ `9`** (khoảng đầu tháng 12; IQR: tuần `6` đến tuần `11`), trong khi trung vị tuần đỉnh đạt **tuần thứ `16`–`17`** (giữa tháng 1).
+Xét `15` mùa hoàn tất hợp lệ từ `2010-11` đến `2025-26` (loại `2020-21`), trong đó `14` mùa từ `2011-12` đến `2025-26` có đầy đủ `baseline` và mốc khởi phát (`669` quan sát `(bang, mùa)` có `onset_week` hợp lệ), phân bố tuần khởi phát lệch phải rõ rệt với trung vị toàn bộ là **tuần thứ `8`** (khoảng cuối tháng 11; IQR: tuần `6` đến tuần `11`), trong khi trung vị tuần đỉnh đạt **tuần thứ `16`–`17`** (giữa tháng 1).
 
-| Mùa | Nguồn (`ili` / `nssp`) | Số bang có `onset` | Tuần khởi phát trung vị | Tuần đỉnh trung vị | Đỉnh ILI trung vị (%) [IQR] | Độ nặng nhập viện trung vị (ca/100.000 dân) |
-| --- | --- | --- | --- | --- | --- | --- |
-| 2010-11 | 48 / 0 | 0 | – | 20 | 4,58 [3,22–6,45] | – |
-| 2011-12 | 49 / 0 | 46 | 4,5 | 23 | 2,53 [1,47–3,66] | – |
-| 2012-13 | 49 / 0 | 48 | 6,0 | 13 | 5,62 [4,36–7,18] | – |
-| 2013-14 | 49 / 0 | 47 | 8,0 | 14 | 4,12 [2,89–5,72] | – |
-| 2014-15 | 49 / 0 | 47 | 7,0 | 14 | 6,44 [4,02–8,03] | – |
-| 2015-16 | 49 / 0 | 45 | 4,0 | 23 | 3,47 [2,58–4,42] | – |
-| 2016-17 | 50 / 0 | 46 | 11,0 | 19 | 4,86 [3,59–6,73] | – |
-| 2017-18 | 50 / 0 | 49 | 8,0 | 18 | 7,17 [5,32–10,76] | – |
-| 2018-19 | 50 / 0 | 49 | 10,0 | 20 | 5,22 [3,78–7,40] | – |
-| 2019-20 | 50 / 0 | 49 | 8,0 | 19 | 7,52 [5,32–9,80] | – |
-| 2021-22 | 51 / 0 | 45 | 11,0 | 13 | 4,24 [3,24–5,80] | 1,9 |
-| 2022-23 | 51 / 0 | 50 | 4,0 | 9 | 8,09 [5,81–9,82] | 9,9 |
-| 2023-24 | 51 / 0 | 50 | 8,0 | 13 | 6,00 [4,22–8,60] | 6,7 |
-| 2024-25 | 51 / 0 | 51 | 11,0 | 19 | 7,75 [5,52–10,08] | 17,9 |
-| 2025-26 | 43 / 8 | 50 | 10,0 | 13 | 8,06 [5,56–10,43] | 13,2 |
+| Mùa    | Nguồn (`ili` / `nssp`) | Số bang có `onset` | Tuần khởi phát trung vị | Tuần đỉnh trung vị | Đỉnh ILI trung vị (%) [IQR] | Độ nặng nhập viện trung vị (ca/100.000 dân) |
+| ------- | --------------------------- | ---------------------- | --------------------------- | ---------------------- | ------------------------------ | -------------------------------------------------- |
+| 2010-11 | 48 / 0                      | 0                      | –                          | 20                     | 4,58 [3,22–6,45]              | –                                                 |
+| 2011-12 | 49 / 0                      | 46                     | 4,5                         | 23                     | 2,53 [1,47–3,66]              | –                                                 |
+| 2012-13 | 49 / 0                      | 48                     | 6,0                         | 13                     | 5,62 [4,36–7,18]              | –                                                 |
+| 2013-14 | 49 / 0                      | 47                     | 8,0                         | 14                     | 4,12 [2,89–5,72]              | –                                                 |
+| 2014-15 | 49 / 0                      | 47                     | 7,0                         | 14                     | 6,44 [4,02–8,03]              | –                                                 |
+| 2015-16 | 49 / 0                      | 45                     | 4,0                         | 23                     | 3,47 [2,58–4,42]              | –                                                 |
+| 2016-17 | 50 / 0                      | 46                     | 11,0                        | 19                     | 4,86 [3,59–6,73]              | –                                                 |
+| 2017-18 | 50 / 0                      | 49                     | 8,0                         | 18                     | 7,17 [5,32–10,76]             | –                                                 |
+| 2018-19 | 50 / 0                      | 49                     | 10,0                        | 20                     | 5,22 [3,78–7,40]              | –                                                 |
+| 2019-20 | 50 / 0                      | 49                     | 8,0                         | 19                     | 7,52 [5,32–9,80]              | –                                                 |
+| 2021-22 | 51 / 0                      | 45                     | 11,0                        | 13                     | 3,70 [3,01–5,51]              | 1,9                                                |
+| 2022-23 | 51 / 0                      | 50                     | 4,0                         | 9                      | 8,09 [5,81–9,82]              | 9,9                                                |
+| 2023-24 | 51 / 0                      | 50                     | 8,0                         | 13                     | 6,00 [4,22–8,60]              | 6,7                                                |
+| 2024-25 | 51 / 0                      | 51                     | 11,0                        | 19                     | 7,75 [5,52–10,08]             | 17,9                                               |
+| 2025-26 | 43 / 8                      | 50                     | 10,0                        | 13                     | 8,06 [5,56–10,43]             | 13,2                                               |
 
 : Tổng hợp các mốc mùa và độ nặng qua 15 mùa hoàn tất từ `2010-11` đến `2025-26` (không tính mùa `2020-21`)
 
@@ -104,12 +105,12 @@ Bốn đặc điểm chính nổi bật qua bảng tổng hợp và các biểu 
 
 Bên cạnh ILINet, kho dữ liệu tích hợp thêm tỷ lệ xét nghiệm dương tính (`lab_pct_pos`), tỷ lệ khám cấp cứu do cúm (`ed_pct_flu`, NSSP), nồng độ virus trong nước thải (`wval_mean`, WVAL) và tỷ lệ nhập viện (`rate_flu`, NHSN). Trên 4 mùa có đầy đủ cả 5 nguồn tín hiệu (`2022-23` đến `2025-26`), mô-đun `insights.signal_lead()` xác định tuần đầu tiên mỗi tín hiệu đạt **một nửa đỉnh của chính nó** trong mùa và so sánh với mốc nửa đỉnh của nhập viện NHSN (cách chuẩn hóa theo nửa đỉnh giúp loại bỏ sự khác biệt về thang đo và mức nền giữa các nguồn).
 
-| Tín hiệu giám sát | Số cặp bang–mùa (`n`) | Đi trước nhập viện (trung vị / trung bình, tuần) | Tỷ lệ bang–mùa đi trước | Giá trị $p$ (Wilcoxon) |
-| --- | --- | --- | --- | --- |
-| `ili_pct` — ILI (khám ngoại trú) | 195 | 2,0 / 2,46 | 87,2% | < 0,001 |
-| `lab_pct_pos` — Xét nghiệm dương tính | 153 | 1,0 / 1,26 | 75,8% | < 0,001 |
-| `ed_pct_flu` — Cấp cứu (NSSP) | 203 | 1,0 / 0,56 | 54,2% | < 0,001 |
-| `wval_mean` — Nước thải (WVAL) | 173 | 1,0 / 0,33 | 52,6% | < 0,001 |
+| Tín hiệu giám sát                         | Số cặp bang–mùa (`n`) | Đi trước nhập viện (trung vị / trung bình, tuần) | Tỷ lệ bang–mùa đi trước | Giá trị $p$ (Wilcoxon) |
+| --------------------------------------------- | --------------------------- | -------------------------------------------------------- | ------------------------------ | -------------------------- |
+| `ili_pct` — ILI (khám ngoại trú)        | 195                         | 2,0 / 2,46                                               | 87,2%                          | < 0,001                    |
+| `lab_pct_pos` — Xét nghiệm dương tính | 153                         | 1,0 / 1,26                                               | 75,8%                          | < 0,001                    |
+| `ed_pct_flu` — Cấp cứu (NSSP)            | 203                         | 1,0 / 0,56                                               | 54,2%                          | < 0,001                    |
+| `wval_mean` — Nước thải (WVAL)          | 173                         | 1,0 / 0,33                                               | 52,6%                          | < 0,001                    |
 
 : Thời điểm đạt nửa đỉnh của từng tín hiệu so với nhập viện NHSN, giai đoạn `2022-23` đến `2025-26`
 
@@ -121,7 +122,7 @@ Trái với kỳ vọng phổ biến rằng dữ liệu nước thải luôn ph�
 
 ### Trình tự lan dịch giữa các bang qua biểu đồ nhiệt
 
-Khi sắp xếp `51` bang/đặc khu của mùa `2024-25` theo thứ tự tuần khởi phát từ sớm nhất đến muộn nhất, biểu đồ nhiệt cho thấy khoảng cách khởi phát giữa nhóm bang đầu và cuối kéo dài tới `15` tuần: các bang phía Nam và vùng Duyên hải Vịnh như `NJ` (tuần `3`), `LA` (tuần `4`), `AZ`, `FL` (tuần `6`) và `GA` (tuần `7`) bùng phát sớm nhất, trong khi các bang vùng núi phía Bắc và Trung Tây như `ND` (tuần `16`), `MT` và `WV` (tuần `18`) khởi phát muộn hơn hơn 3 tháng nhưng đạt đỉnh gần như đồng thời với phần còn lại của cả nước quanh tuần `17`–`20`.
+Khi sắp xếp `51` bang/đặc khu của mùa `2024-25` theo thứ tự tuần khởi phát từ sớm nhất đến muộn nhất, biểu đồ nhiệt cho thấy khoảng cách khởi phát giữa nhóm bang đầu và cuối kéo dài tới `15` tuần: các bang phía Nam và vùng Duyên hải Vịnh như `LA` (tuần `3`), `NJ` (tuần `4`), `AZ`, `FL` (tuần `6`) và `GA` (tuần `7`) bùng phát sớm nhất, trong khi các bang vùng núi phía Bắc và Trung Tây như `ND` (tuần `16`), `MT` và `WV` (tuần `18`) khởi phát muộn hơn hơn 3 tháng nhưng đạt đỉnh gần như đồng thời với phần còn lại của cả nước quanh tuần `17`–`20`.
 
 ![Sắp xếp các bang theo tuần khởi phát mùa 2024-25 cho thấy rõ trình tự lan dịch](figures/tv3_heatmap_state_week.png){width=90%}
 
@@ -138,11 +139,11 @@ Phân tích tương quan Spearman giữa thứ hạng phần trăm tuần khởi
 
 Ở cấp độ hành chính vùng, kiểm định phi tham số Kruskal–Wallis qua **10 vùng HHS** kết hợp hậu kiểm Dunn (hiệu chỉnh Holm) khẳng định:
 
-| Chỉ tiêu kiểm định | Số quan sát (`n`) | Thống kê $H$ (Kruskal–Wallis) | Giá trị $p$ | Kết luận ($\alpha = 0,05$) |
-| --- | --- | --- | --- | --- |
-| `onset_week` (Tuần khởi phát) | 669 | 34,5226 | 0,000072 | Có khác biệt có ý nghĩa |
-| `peak_value` (Đỉnh `% ILI`) | 740 | 143,9986 | < 0,000001 | Có khác biệt rất mạnh |
-| `severity` (Đỉnh nhập viện NHSN) | 255 | 5,8466 | 0,755169 | Không khác biệt có ý nghĩa |
+| Chỉ tiêu kiểm định                | Số quan sát (`n`) | Thống kê $H$ (Kruskal–Wallis) | Giá trị $p$ | Kết luận ($\alpha = 0,05$)   |
+| -------------------------------------- | --------------------- | ---------------------------------- | --------------- | -------------------------------- |
+| `onset_week` (Tuần khởi phát)     | 669                   | 34,5226                            | 0,000072        | Có khác biệt có ý nghĩa    |
+| `peak_value` (Đỉnh `% ILI`)      | 740                   | 143,9986                           | < 0,000001      | Có khác biệt rất mạnh       |
+| `severity` (Đỉnh nhập viện NHSN) | 255                   | 5,8466                             | 0,755169        | Không khác biệt có ý nghĩa |
 
 : Kết quả kiểm định Kruskal–Wallis giữa 10 vùng HHS
 
