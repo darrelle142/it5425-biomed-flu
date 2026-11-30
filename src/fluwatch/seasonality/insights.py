@@ -56,7 +56,11 @@ def signal_lead(df: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
 def season_progress(milestones: pd.DataFrame, df: pd.DataFrame) -> dict:
     """So bang da khoi phat (da du 3 tuan xac nhan) den tuan mua hien tai, mua nay so voi cac mua truoc."""
     current = df['season'].max()
-    last = int(df.loc[df['season'] == current, 'season_week'].max())
+    cur = df[df['season'] == current]
+    # Tuan moi nhat CO SO ILI (tin hieu dung de do khoi phat), khong phai tuan moi nhat cua kho: kho co the da co
+    # dong tuan moi (NSSP, NHSN) truoc khi ILINet cong bo, vd. tag v2026-11-28 co tuan 21/11 nhung 0/51 bang co ILI.
+    has_ili = cur['ili_pct'].notna() if 'ili_pct' in cur.columns else pd.Series(False, index=cur.index)
+    last = int(cur.loc[has_ili, 'season_week'].max() if has_ili.any() else cur['season_week'].max())
     confirmed_by = last - 2                       # khoi phat o tuan w can so lieu den w + 2
     hist = milestones[(milestones['season'] >= HISTORY_FROM) & ~milestones['season'].isin(EXCLUDED + [current])]
     per_season = hist.groupby('season')['onset_week'].apply(lambda s: int((s <= confirmed_by).sum()))
