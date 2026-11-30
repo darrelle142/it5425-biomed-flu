@@ -1,31 +1,31 @@
-"""TV3 (RQ1-RQ3): moc mua, giai doan mua, phan cum bang, kiem dinh vung HHS, cac phat hien them va hinh EDA.
-
-Chay: python pipelines/03_season_eda.py   (tu thu muc goc repo; khoang 1 phut)
-Doc:  load_flu_week(), load_dim_state() cua TV2 (data/business/)
-Ghi:  data/business/season_milestones.parquet, season_phase.parquet, state_cluster.parquet (hop dong ke_hoach.md 4.2)
-      data/business/hhs_kruskal_results.csv, hhs_dunn_posthoc.csv, season_signal_lead.csv, season_insights.json
-      reports/figures/tv3_*.png
-"""
 import json
-import sys
 from pathlib import Path
+from fluwatch.warehouse.load import *
+from fluwatch.seasonality.insights import *
+from fluwatch.seasonality.milestones import *
+from fluwatch.seasonality.clustering import *
+from fluwatch.seasonality.stats_tests import *
+from fluwatch.seasonality.plots import *
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "src"))
 
-from fluwatch.seasonality import insights  # noqa: E402
-from fluwatch.seasonality.clustering import cluster_states  # noqa: E402
-from fluwatch.seasonality.milestones import detect_season_milestones, mask_sparse_ili  # noqa: E402
-from fluwatch.seasonality.plots import (  # noqa: E402
-    plot_cluster_dendrogram, plot_lag_and_acf, plot_onset_distribution, plot_onset_latitude, plot_onset_ridgeline,
-    plot_season_overlay, plot_season_progress, plot_severity_boxplot, plot_signal_lead, plot_state_week_heatmap,
-)
-from fluwatch.seasonality.stats_tests import run_hhs_comparisons  # noqa: E402
-from fluwatch.warehouse.load import load_dim_state, load_flu_week  # noqa: E402
-
+ROOT = Path(__file__).parent.parent
 DATA_DIR = ROOT / 'data' / 'business'
 FIG_DIR = ROOT / 'reports' / 'figures'
 FIG_DIR.mkdir(parents=True, exist_ok=True)
+
+
+def _json_safe(obj):
+    if isinstance(obj, dict):
+        return {
+            (k.item() if hasattr(k, 'item') else k): _json_safe(v)
+            for k, v in obj.items()
+        }
+    if isinstance(obj, (list, tuple)):
+        return [_json_safe(v) for v in obj]
+    if hasattr(obj, 'item'):
+        return obj.item()
+    return obj
+
 
 print("1. Đang tải dữ liệu từ tầng warehouse")
 df_week = mask_sparse_ili(load_flu_week())
@@ -52,12 +52,12 @@ if not dunn_df.empty:
     print(f"-> {int(dunn_df['significant_005'].sum())} cặp vùng HHS khác biệt có ý nghĩa (Dunn, Holm p < 0,05)")
 
 print("5. Các phát hiện thêm: tín hiệu báo sớm, mùa hiện tại, hướng lan, xu hướng")
-lead, _ = insights.signal_lead(df_week)
+lead, _ = signal_lead(df_week)
 lead.to_csv(DATA_DIR / 'season_signal_lead.csv', index=False)
 print(lead.round(3).to_string(index=False))
-progress = insights.season_progress(season_milestones, df_week)
-spread = insights.spread_direction(season_milestones, dim_state)
-trend = insights.onset_trend(season_milestones)
+progress = season_progress(season_milestones, df_week)
+spread = spread_direction(season_milestones, dim_state)
+trend = onset_trend(season_milestones)
 print(f"-> Mùa {progress['season']}: {progress['states_onset_now']} bang đã khởi phát đến tuần "
       f"{progress['onset_confirmed_by_week']} (trung vị các mùa trước {progress['history_median']:.0f}; "
       f"sớm thứ {progress['rank_earliest']}/{progress['n_seasons_compared']})")
@@ -65,17 +65,24 @@ print(f"-> Hướng lan: ρ(vĩ độ) = {spread['rho_lat']:.3f} (p = {spread['p
       f"ρ(kinh độ) = {spread['rho_lon']:.3f} (p = {spread['p_lon']:.2f})")
 print(f"-> Xu hướng khởi phát qua các mùa: Kendall τ = {trend['tau']:.3f}, p = {trend['p_value']:.2f}")
 
+cluster_members = {
+    int(cid): sorted(grp['state'].astype(str).tolist())
+    for cid, grp in state_cluster.groupby('cluster_id')
+}
 summary = {
     'current_season': current,
     'onset_rule': 'ILI (hoặc NSSP) >= mức nền 3 tuần liên tiếp; từ 2016-17 tuần đầu phải có xét nghiệm dương tính >= 2%',
     'cluster': {k: v for k, v in meta.items() if k != 'states'},
-    'cluster_members': state_cluster.groupby('cluster_id')['state'].apply(lambda s: sorted(s)).to_dict(),
+    'cluster_members': cluster_members,
     'hhs_kruskal': stats_df.to_dict('records'),
-    'season_progress': progress, 'spread_direction': spread, 'onset_trend': trend,
+    'season_progress': progress,
+    'spread_direction': spread,
+    'onset_trend': trend,
 }
 (DATA_DIR / 'season_insights.json').write_text(
-    json.dumps(summary, ensure_ascii=False, indent=2, default=lambda o: o.item() if hasattr(o, 'item') else str(o)),
-    encoding='utf-8')
+    json.dumps(_json_safe(summary), ensure_ascii=False, indent=2, default=str),
+    encoding='utf-8',
+)
 
 print("6. Xuất các biểu đồ EDA (reports/figures/tv3_*.png)")
 plot_season_overlay(df_week, FIG_DIR, current_season=current)
@@ -84,7 +91,8 @@ plot_onset_distribution(season_milestones, FIG_DIR)
 plot_onset_ridgeline(season_milestones, FIG_DIR)
 plot_lag_and_acf(df_week, FIG_DIR)
 plot_state_week_heatmap(df_week, season_milestones, FIG_DIR)
-plot_cluster_dendrogram(Z, meta['states'], FIG_DIR)
+plot_cluster_dendrogram(Z, meta['states'], meta['best_k'], FIG_DIR)
+plot_spatial_onset_spread(season_milestones, dim_state, FIG_DIR)
 plot_signal_lead(lead, FIG_DIR)
 plot_season_progress(progress, FIG_DIR)
 plot_onset_latitude(season_milestones, dim_state, spread, FIG_DIR)
