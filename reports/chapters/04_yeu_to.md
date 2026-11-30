@@ -11,16 +11,18 @@ HUONG DAN (phan nay khong hien trong bao cao):
 
     : Tieu de bang
 - Trich dan: [@shaman2010]; them tai lieu moi vao reports/references.bib.
-- So lieu trong phan ket qua lay tu ban da khoa (tag v2026-11-19 tren Hugging Face).
+- So lieu trong phan ket qua lay tu ban da khoa (tag v2026-11-30 tren Hugging Face).
 - Xem thu ca quyen: python reports/build_report.py
-- So lieu chuong nay: chay python pipelines/04_risk_factors.py --sim tren business/ tag v2026-11-22 (TV4, 23/11/2026).
+- So lieu chuong nay: chay python pipelines/04_risk_factors.py --sim --do-nhay tren business/ tag v2026-11-30
+  (TV4, 30/11/2026; du lieu tuan nhu tag v2026-11-28, moc khoi phat theo code TV3 tren main).
+  Bang do nhay Shaman: reports/tv4/shaman_do_nhay.csv (thiet ke chot truoc khi tinh).
 -->
 
 # Yếu tố ảnh hưởng, giả lập và kiểm tra phương pháp
 
 Chương này trả lời RQ4: yếu tố môi trường và xã hội nào (độ ẩm tuyệt đối, bụi mịn PM2.5, độ phủ vaccine, kỳ nghỉ lễ) đi kèm hoạt động cúm cao hơn, và đi trước bao nhiêu tuần. Mọi phân tích theo khung ba tầng của kế hoạch: một yếu tố chỉ được coi là có liên hệ khi ghép được về mặt kỹ thuật (tầng 1, Chương 2), có bằng chứng đã công bố (tầng 2) và mối liên hệ xuất hiện lại trên chính dữ liệu thật của nhóm (tầng 3).
 
-Toàn bộ số liệu trong chương lấy từ kho `business/` phiên bản `v2026-11-22` trên Hugging Face, chạy bằng `python pipelines/04_risk_factors.py --sim`. Đặc tả phân tích (mẫu, biến, mô hình, cách tính khoảng tin cậy) được chốt và ghi lại trước khi xem kết quả, để tránh chọn cách làm theo kết quả đẹp.
+Toàn bộ số liệu trong chương lấy từ kho `business/` phiên bản `v2026-11-30` trên Hugging Face, chạy bằng `python pipelines/04_risk_factors.py --sim --do-nhay`. Đặc tả phân tích (mẫu, biến, mô hình, cách tính khoảng tin cậy) được chốt và ghi lại trước khi xem kết quả, để tránh chọn cách làm theo kết quả đẹp.
 
 ## Bảng bằng chứng từ các nghiên cứu
 
@@ -44,7 +46,7 @@ Bài của Shaman và cộng sự xác định khởi phát mùa cúm từ số 
 
 | Bước | Số dòng còn lại |
 | --- | --- |
-| Toàn bộ bang × tuần trong kho | 44.931 |
+| Toàn bộ bang × tuần trong kho | 44.982 |
 | Bỏ mùa 2009-10 (chưa có ILINet), 2020-21 (gần như không có cúm do biện pháp phòng COVID-19), 2026-27 (mới bắt đầu) | 39.882 |
 | Chỉ giữ tuần mùa 1–33 (tuần MMWR 40 đến 20, giai đoạn giả thuyết áp dụng) | 25.245 |
 | Bỏ bang-mùa thiếu ILINet trên 30% (FL 2010–2021, LA 2010–2016, DE 2010-11, 8 bang mùa 2025-26) | 24.453 |
@@ -74,11 +76,22 @@ Với mỗi bang, tính tương quan Spearman giữa độ chênh của yếu t�
 
 Với mỗi bang trong 48 bang lục địa + DC và mỗi mùa có tuần khởi phát (mốc của TV3, Chương 3), lấy độ chênh độ ẩm trung bình của 2–4 tuần trước khởi phát. Giả thuyết 0 là tuần khởi phát không liên quan đến độ ẩm: thay tuần khởi phát bằng một tuần ngẫu nhiên trong tuần mùa 5–30 của cùng bang-mùa, lặp 10.000 lần (permutation test, một phía).
 
-![Trước khởi phát, độ ẩm thấp hơn so với khởi phát ngẫu nhiên (−0,075 so với +0,042 g/m³, p < 0,001)](figures/tv4_shaman_permutation.png){width=85%}
+![Trước khởi phát, độ ẩm thấp hơn so với khởi phát ngẫu nhiên (−0,050 so với +0,030 g/m³, p = 0,015)](figures/tv4_shaman_permutation.png){width=85%}
 
-Trên 520 bang-mùa của 49 bang, độ chênh độ ẩm trước khởi phát thật là −0,075 g/m³ (58% số bang-mùa âm). Khi chọn tuần khởi phát ngẫu nhiên, giá trị này trung bình là +0,042 g/m³ (khoảng 95%: −0,031 đến +0,113), tức giá trị thật nằm ngoài toàn bộ khoảng của giả thuyết 0. p một phía = 0,0009.
+Trên 498 bang-mùa của 49 bang, độ chênh độ ẩm trước khởi phát thật là −0,050 g/m³ (57% số bang-mùa âm). Khi chọn tuần khởi phát ngẫu nhiên, giá trị này trung bình là +0,030 g/m³ (khoảng 95%: −0,043 đến +0,103), tức giá trị thật nằm ngoài khoảng của giả thuyết 0. p một phía = 0,015.
 
-**Định nghĩa khởi phát quyết định kết quả.** Bản đầu dùng mốc khởi phát chỉ dựa trên ILI: sau COVID, ILI ngoài mùa tăng vì COVID và RSV, nên nhiều bang "khởi phát" khi xét nghiệm cúm dương tính gần 0% (riêng mùa 2021-22 có 22 bang ở tuần 40). Khi đó phải bỏ mùa 2021-22 và p chỉ còn 0,041 (416 bang-mùa). Sau khi TV3 thêm điều kiện tuần khởi phát phải có xét nghiệm dương tính ≥ 2% (Chương 3), không cần bỏ mùa nào, số bang-mùa tăng lên 520 và tín hiệu rõ hơn gấp ba lần (−0,075 so với −0,021 g/m³). Nói cách khác, khởi phát giả làm loãng liên hệ với độ ẩm; khởi phát được xét nghiệm xác nhận thì liên hệ hiện ra rõ, đúng như giả thuyết của @shaman2010.
+**Kết luận có phụ thuộc định nghĩa khởi phát không?** Mốc khởi phát là đầu vào quyết định của phép kiểm này, nên nhóm chạy lại cùng phép kiểm, trên cùng dữ liệu, với ba định nghĩa mốc. Kết quả chính là dòng (a), định nghĩa của Chương 3; thiết kế bảng được chốt trước khi tính hai dòng còn lại.
+
+| Định nghĩa mốc khởi phát | Bang-mùa | Độ chênh trước khởi phát thật (g/m³) | Giả thuyết 0: trung bình [khoảng 95%] | p một phía |
+| --- | --- | --- | --- | --- |
+| (a) Chính thức: mức nền theo tuần không có cúm (xét nghiệm < 2%), tuần khởi phát có xét nghiệm ≥ 2% | 498 | −0,050 | +0,030 [−0,043; +0,103] | 0,015 |
+| (b) Mức nền theo lịch (tuần mùa ≥ 34 hoặc ≤ 3), tuần khởi phát có xét nghiệm ≥ 2% | 520 | −0,075 | +0,042 [−0,031; +0,113] | 0,0009 |
+| (c) Mức nền như (a), bỏ điều kiện xét nghiệm (chỉ ILI) | 437 | +0,006 | +0,028 [−0,049; +0,109] | 0,30 |
+
+: Kiểm chứng Shaman theo ba định nghĩa mốc khởi phát, cùng dữ liệu và cùng phép kiểm (kết quả chính: dòng a)
+
+- **Khi khởi phát được xét nghiệm xác nhận** (dòng a và b), cả hai cách tính mức nền đều cho độ ẩm thấp bất thường trước khởi phát, cùng chiều với @shaman2010. Độ lớn thì phụ thuộc cách tính mức nền (−0,050 so với −0,075 g/m³), nên nhóm chỉ kết luận về chiều và mức ý nghĩa, không đưa ra một độ lớn chắc chắn.
+- **Khi bỏ điều kiện xét nghiệm** (dòng c), liên hệ biến mất. Sau COVID, ILI tăng cả khi không có cúm vì COVID-19 và RSV, nên một phần "khởi phát" chỉ theo ILI không phải cúm: từ mùa 2016-17, 68/304 bang-mùa (22%) mà phép kiểm dùng ở dòng (c) có tuần "khởi phát" với xét nghiệm dương tính dưới 2%, so với 0/365 ở dòng (a). Các khởi phát giả này làm loãng liên hệ với độ ẩm. Phần quyết định kết quả là điều kiện xét nghiệm, không phải cách tính mức nền.
 
 ## Hồi quy Negative Binomial
 
@@ -145,7 +158,7 @@ Ba kết luận:
 
 - Ước lượng không chệch, và hiệu ứng cỡ 0,975 được phát hiện ở mọi lần chạy. Với dữ liệu 15 mùa × 51 bang, cỡ mẫu đủ để thấy hiệu ứng nhỏ như nhóm quan sát được.
 - Nếu dùng khoảng tin cậy thường, khi không có hiệu ứng thì 18% số lần vẫn báo "có ý nghĩa", gần gấp bốn mức 5% danh nghĩa. Đây là căn cứ để chọn khoảng tin cậy cụm theo bang.
-- Khoảng tin cậy cụm vẫn hơi lỏng (báo nhầm 8%), nên kết quả có p gần 0,05 phải đọc thận trọng. Các kết quả độ ẩm và PM2.5 ở trên có p cụm dưới 0,01, không thuộc vùng này. Kiểm chứng Shaman (bản đầu p = 0,041) từng thuộc vùng này; bản chính thức có p = 0,0009.
+- Khoảng tin cậy cụm vẫn hơi lỏng (báo nhầm 8%), nên kết quả có p gần 0,05 phải đọc thận trọng. Các kết quả độ ẩm và PM2.5 ở trên có p cụm dưới 0,01, không thuộc vùng này. Mức báo nhầm 8% đo cho khoảng tin cậy cụm của mô hình Negative Binomial, không áp dụng thẳng cho phép hoán vị của Shaman; dù vậy p = 0,015 của Shaman không xa 0,05, nên nhóm đọc kết quả đó cùng bảng độ nhạy ở mục Shaman thay vì dựa vào một giá trị p.
 
 **Dữ liệu chèn lỗi.** Để kiểm tra bộ quy tắc chất lượng của TV2 một cách độc lập, TV4 dựng bộ dữ liệu lỗi riêng (`python pipelines/04_risk_factors.py --corrupt`, `src/fluwatch/risk_factors/corrupt.py`), khác bộ TV2 tự sinh ở chỗ lỗi đi theo tình huống có thật với nguồn CDC chứ không rải đều: trạm nước thải ngừng 8 tuần, bang ngừng gửi ILINet 6 tuần, mất cả dòng 5 tuần do lỗi ghép bảng, nạp lại một tuần cho 6 bang (trùng dòng), số sơ bộ NHSN báo thiếu 15–40% (chỉ sửa xuống, như báo cáo trễ), và 200 ô thiếu rải rác. Kết quả (Chương 2, `reports/data_quality/injection_test.md`): bộ quy tắc bắt 233/285 lỗi (81,8%), không báo động giả; mất khối, trùng dòng và số sơ bộ bị sửa bắt được 100%. **Cả 52 lỗi bị lọt đều là ô `num_ili` bị xóa** trong khi `ili_pct` vẫn còn: bộ quy tắc chưa có luật đối chiếu hai cột này. Bộ tự sinh của TV2 không chèn lỗi kiểu này nên không phát hiện được; đây là lý do kiểm tra phải do người khác dựng dữ liệu lỗi.
 
@@ -162,5 +175,5 @@ Kết quả trên 1.419 bang × tuần của 43 bang: ILI trung bình gần như
 - Đây là nghiên cứu quan sát ở cấp bang × tuần: các rate ratio là liên hệ, không phải quan hệ nhân quả. Mô hình chưa kiểm soát nhiệt độ, vốn tương quan với cả độ ẩm và PM2.5.
 - ILI là triệu chứng giống cúm, không phải ca cúm xác nhận. Sau COVID, ILI tăng mức nền cả khi không có cúm; hiệu ứng cố định theo mùa chỉ hấp thụ được phần thay đổi giữa các mùa.
 - Độ ẩm và PM2.5 là trung bình của 3–5 thành phố lớn nhất (thời tiết) hoặc các trạm EPA trong bang, không đại diện cho mọi vùng của bang.
-- Kiểm chứng Shaman dùng khởi phát theo ILI (hoặc NSSP) có xét nghiệm xác nhận; trước mùa 2016-17 chưa có số xét nghiệm cấp bang nên các mùa này vẫn dùng định nghĩa chỉ theo ILI.
+- Kiểm chứng Shaman dùng khởi phát theo ILI (hoặc NSSP) có xét nghiệm xác nhận; trước mùa 2016-17 chưa có số xét nghiệm cấp bang nên các mùa này vẫn dùng định nghĩa chỉ theo ILI, và mức nền tính theo các tuần cuối mùa (tuần mùa ≥ 34). Chiều của liên hệ không đổi giữa hai cách tính mức nền, nhưng độ lớn thì đổi (bảng độ nhạy ở mục Shaman).
 - Số liệu PM2.5 của EPA mới có đến tuần 30/05/2026, nên mô hình chính không có đầu mùa 2026-27.

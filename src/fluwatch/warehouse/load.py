@@ -270,13 +270,18 @@ def _finalize(df, cols, sort):
     for c in INT_COLS:
         if c in df:
             df[c] = pd.to_numeric(df[c], errors="coerce").round().astype("Int64")
-    for c in ("week", "onset_week", "peak_week"):
+    # onset_week, peak_week la so tuan trong mua (Int64, o INT_COLS); ngay tuong ung nam o onset_date, peak_date.
+    # Khong goi to_datetime cho hai cot so tuan: so 12 se thanh 1970-01-01 00:00:00.000000012 ma khong bao loi.
+    for c in ("week", "onset_date", "peak_date"):
         if c in df:
             df[c] = pd.to_datetime(df[c])
+    for c in ("severity_level",):
+        if c in df:
+            df[c] = df[c].astype("string")
     for c in ("is_preliminary", "contiguous"):
         if c in df:
             df[c] = df[c].astype("boolean")
-    for c in ("baseline", "peak_value"):
+    for c in ("baseline", "peak_value", "severity"):
         if c in df:
             df[c] = pd.to_numeric(df[c], errors="coerce").astype("float64")
     if "cluster_id" in df:

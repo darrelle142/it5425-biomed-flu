@@ -62,3 +62,48 @@ def run(milestones, weekly, states, excluded_seasons, seed=2026):
                    t_null_q975=np.quantile(t_null, 0.975), p_one_sided=p, share_obs_negative=(obs < 0).mean(),
                    skipped_seasons=",".join(SKIP_SEASONS))
     return summary, t_null, obs
+
+
+# ---------------- Do nhay theo dinh nghia moc khoi phat (nhat ky Q17, chot truoc khi tinh) ----------------
+# Cung du lieu tuan, cung phep kiem (run), chi doi bang moc khoi phat. Ket qua chinh la dinh nghia (a).
+SENS_OLD_TAG = "v2026-11-28"   # file moc ban 24/11: muc nen theo lich (tuan mua >= 34 hoac <= 3) + dieu kien xet nghiem
+
+
+def sensitivity(ms_official, weekly, states, excluded_seasons, seed=2026):
+    """Bang do nhay Shaman theo 3 dinh nghia moc khoi phat:
+      (a) chinh thuc: season_milestones hien hanh cua TV3 (muc nen theo tuan khong co cum + dieu kien xet nghiem);
+      (b) ban 24/11: season_milestones.parquet trong tag SENS_OLD_TAG (muc nen theo lich + dieu kien xet nghiem);
+      (c) muc nen nhu (a) nhung bo dieu kien xet nghiem (chi ILI): chay lai code TV3 voi LAB_FIRST_SEASON tat.
+    (b) va (c) chi de xem ket luan co phu thuoc dinh nghia khong; khong dung de chon dinh nghia."""
+    from huggingface_hub import hf_hub_download
+
+    from fluwatch.seasonality import milestones as M
+    from fluwatch.warehouse.load import HF_REPO, load_dim_state, load_flu_week
+
+    old = pd.read_parquet(hf_hub_download(HF_REPO, "business/season_milestones.parquet",
+                                          repo_type="dataset", revision=SENS_OLD_TAG))
+    saved = M.LAB_FIRST_SEASON
+    try:
+        M.LAB_FIRST_SEASON = "9999-99"      # need_lab luon False -> khoi phat chi theo ILI (hoac NSSP)
+        nolab, _ = M.detect_season_milestones(M.mask_sparse_ili(load_flu_week()), load_dim_state())
+    finally:
+        M.LAB_FIRST_SEASON = saved
+    variants = [
+        ("a", "Chính thức: mức nền theo tuần không có cúm + điều kiện xét nghiệm", ms_official),
+        ("b", f"Bản 24/11 (tag {SENS_OLD_TAG}): mức nền theo lịch + điều kiện xét nghiệm", old),
+        ("c", "Mức nền như (a), bỏ điều kiện xét nghiệm (chỉ ILI)", nolab),
+    ]
+    # Xet nghiem duong tinh o tuan khoi phat (bu trung vi vung HHS nhu TV3), de dem khoi phat "khong phai cum"
+    f = load_flu_week()
+    lab = M.lab_with_region_fill(f, load_dim_state())
+    lab.index = pd.MultiIndex.from_arrays([f["state"].astype(str), f["season"].astype(str), f["season_week"]])
+    rows = []
+    for key, desc, ms in variants:
+        s, _, _ = run(ms, weekly, states, excluded_seasons, seed=seed)
+        pairs, _ = onset_pairs(ms, weekly, states, excluded_seasons)
+        pairs = pairs[pairs["season"] >= M.LAB_FIRST_SEASON]
+        lab_on = pd.Series([lab.get((r.state, r.season, int(r.onset_week)), np.nan) for r in pairs.itertuples()],
+                           dtype=float)
+        rows.append({"dinh_nghia": key, "mo_ta": desc, **{k: v for k, v in s.items() if k != "skipped_seasons"},
+                     "n_tu_2016": len(pairs), "n_tu_2016_lab_duoi_2pct": int((lab_on < 2).sum())})
+    return pd.DataFrame(rows)

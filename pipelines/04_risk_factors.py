@@ -1,7 +1,8 @@
 """TV4 (RQ4): yeu to anh huong - tuong quan tre, Negative Binomial, kiem chung Shaman 2010.
 
-Chay: python pipelines/04_risk_factors.py [--sim] [--corrupt]
+Chay: python pipelines/04_risk_factors.py [--sim] [--corrupt] [--do-nhay]
     --sim      kiem tra phuong phap bang du lieu gia lap (~10 phut)
+    --do-nhay  bang do nhay Shaman theo 3 dinh nghia moc khoi phat (nhat ky Q17; tai file moc tag cu tu HF)
     --corrupt  sinh bo du lieu chen loi cho TV2 (data/sandbox/corrupted/)
 Doc: data/business/ (load_flu_week cua TV2), data/business/season_milestones.parquet (TV3, cho Shaman).
 Ghi: data/business/risk_rate_ratios.csv, data/business/whatif.parquet (hop dong ke_hoach.md muc 4.2),
@@ -71,6 +72,11 @@ if ms_path.exists():
                                                       for k, v in summ.items()}, indent=2, ensure_ascii=False))
         print(summ)
         plots.shaman(summ, t_null, FIG / "tv4_shaman_permutation.png")
+        if "--do-nhay" in sys.argv:
+            print("4c. Do nhay Shaman theo dinh nghia moc khoi phat (ket qua chinh van la dinh nghia a)")
+            sens = shaman.sensitivity(ms, weekly, data.contiguous_states(), data.EXCLUDED_SEASONS)
+            sens.to_csv(OUT / "shaman_do_nhay.csv", index=False)
+            print(sens.drop(columns="mo_ta").round(4).to_string(index=False))
 else:
     print("   chua co season_milestones.parquet (TV3) -> bo qua")
 

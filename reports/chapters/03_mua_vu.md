@@ -12,16 +12,19 @@ HUONG DAN (phan nay khong hien trong bao cao):
 
     : Tieu de bang
 - Trich dan: [@shaman2010]; them tai lieu moi vao reports/references.bib.
-- So lieu trong phan ket qua lay tu ban da khoa (tag v2026-11-26 tren Hugging Face).
+- So lieu trong phan ket qua lay tu ban da khoa (tag v2026-11-30 tren Hugging Face).
 - Xem thu ca quyen: python reports/build_report.py
-- BAN NHAP do TV1 soan 24/11/2026 tu ket qua python pipelines/03_season_eda.py (business/ tag v2026-11-22).
-  TV3 doc lai, sua van phong, bo sung; sau khi khoa so lieu 26/11 chay lai pipeline va cap nhat cac con so.
+- TV3 30/11/2026: so lieu chuong nay tu python pipelines/03_season_eda.py tren business/ tag v2026-11-30
+  (du lieu tuan nhu tag v2026-11-28, moc mua theo code TV3 tren main). season_milestones.parquet trong tag
+  trung tung o voi ban chay tren may. Rieng muc "Trang thai mua hien tai" lay tu ban da sua season_progress
+  (tuan xac nhan tinh tu tuan moi nhat co so ILI); season_insights.json trong tag v2026-11-30 la ban truoc khi
+  sua (ghi den tuan 5), se dung sau lan chay workflow tiep theo. Xem docs/sua_doi_moc_mua_30_11.md.
   So lieu goc: data/business/season_insights.json, season_signal_lead.csv, hhs_kruskal_results.csv, hhs_dunn_posthoc.csv.
 -->
 
 # Mô tả mùa vụ, khám phá dữ liệu và phân cụm
 
-Chương này triển khai mô-đun phân tích mùa vụ (`src/fluwatch/seasonality/` và `pipelines/03_season_eda.py`) trên dữ liệu chuẩn hóa từ kho `data/business/` (`44.931` dòng × `90` cột trong `fact_flu_week`, phạm vi từ tuần kết thúc `2010-01-02` đến `2026-11-14`, tương ứng các mùa từ `2009-10` đến tuần thứ 6 của mùa `2026-27`) [@fludataset]. Nội dung chương trả lời ba câu hỏi nghiên cứu đầu tiên: xác định trạng thái pha dịch hiện tại (**RQ1**), so sánh mức độ sớm/muộn và nhẹ/nặng của các mùa (**RQ2**), và nhận diện trình tự lan dịch, các nhóm bang tương đồng cũng như hướng lan theo không gian (**RQ3**). Toàn bộ bảng kết quả (`season_milestones.parquet`, `season_phase.parquet`, `state_cluster.parquet`) được xuất theo chuẩn hợp đồng dữ liệu để Chương 4, Chương 5 và trang Dashboard dùng chung một hệ quy chiếu.
+Chương này triển khai mô-đun phân tích mùa vụ (`src/fluwatch/seasonality/` và `pipelines/03_season_eda.py`) trên dữ liệu chuẩn hóa từ kho `data/business/` (`44.982` dòng × `90` cột trong `fact_flu_week`, phạm vi từ tuần kết thúc `2010-01-02` đến `2026-11-21`, tương ứng các mùa từ `2009-10` đến tuần thứ 7 của mùa `2026-27`; riêng ILINet và xét nghiệm mới có số đến tuần `2026-11-14`, tức tuần thứ 6) [@fludataset]. Nội dung chương trả lời ba câu hỏi nghiên cứu đầu tiên: xác định trạng thái pha dịch hiện tại (**RQ1**), so sánh mức độ sớm/muộn và nhẹ/nặng của các mùa (**RQ2**), và nhận diện trình tự lan dịch, các nhóm bang tương đồng cũng như hướng lan theo không gian (**RQ3**). Toàn bộ bảng kết quả (`season_milestones.parquet`, `season_phase.parquet`, `state_cluster.parquet`) được xuất theo chuẩn hợp đồng dữ liệu để Chương 4, Chương 5 và trang Dashboard dùng chung một hệ quy chiếu.
 
 ## Định nghĩa mốc mùa
 
@@ -56,7 +59,7 @@ Toàn bộ kết quả mốc mùa được xuất ra `season_milestones.parquet`
 
 ### Trạng thái mùa hiện tại 2026-27 (RQ1)
 
-Tính đến tuần dữ liệu mới nhất trong kho (`2026-11-14`, tức `season_week = 6` của mùa `2026-27`), chuỗi `% ILI` toàn quốc đạt `3,57%`, cao gấp gần đôi trung vị lịch sử tại cùng tuần thứ 6 (`1,86%`). Vì mỗi mốc khởi phát cần 3 tuần liên tiếp vượt ngưỡng nên tại tuần 6 chỉ có thể xác nhận khởi phát từ tuần thứ 4 trở về trước: đã có **`22` bang/đặc khu** khởi phát và được xác nhận (gồm `CA`, `TX`, `WA`, `NV` và nhiều bang phía Nam/Tây, với tỷ lệ xét nghiệm dương tính phổ biến từ `8%` đến `18%`, khẳng định đây là đợt lưu hành cúm thật). Ở cùng tuần thứ 4 qua `10` mùa kể từ `2016-17`, trung vị lịch sử chỉ là **`4` bang**; mùa `2026-27` đứng **thứ 2 sớm nhất** và chỉ xếp sau mùa bùng phát sớm kỷ lục `2022-23` (`26` bang). Theo `season_phase`, tại mốc `2026-11-14` có `22` đơn vị đang ở giai đoạn `dang_len` và `29` đơn vị ở trạng thái `chua_bat_dau`.
+Tính đến tuần mới nhất có số ILINet (`2026-11-14`, tức `season_week = 6` của mùa `2026-27`; kho đã có dòng tuần `2026-11-21` nhưng ILINet và xét nghiệm của tuần này chưa công bố), chuỗi `% ILI` toàn quốc đạt `3,57%`, cao gấp gần đôi trung vị lịch sử tại cùng tuần thứ 6 (`1,86%`). Vì mỗi mốc khởi phát cần 3 tuần liên tiếp vượt ngưỡng nên tại tuần 6 chỉ có thể xác nhận khởi phát từ tuần thứ 4 trở về trước: đã có **`22` bang/đặc khu** khởi phát và được xác nhận (gồm `CA`, `TX`, `WA`, `NV` và nhiều bang phía Nam/Tây; ở tuần 6, tỷ lệ xét nghiệm dương tính của 15 bang trong số này có số cấp bang có trung vị `12,1%`, khoảng tứ phân vị `9,3%`–`16,2%`, khẳng định đây là đợt lưu hành cúm thật). Ở cùng tuần thứ 4 của `9` mùa trước kể từ `2016-17` (bỏ `2020-21`), trung vị lịch sử chỉ là **`4` bang**; trong `10` mùa so sánh, mùa `2026-27` đứng **thứ 2 sớm nhất** và chỉ xếp sau mùa bùng phát sớm kỷ lục `2022-23` (`26` bang). Phép so sánh chỉ đếm các khởi phát đến cùng tuần đã xác nhận được ở mùa hiện tại, để không so mùa đang diễn ra với các mùa đã có đủ số liệu. Theo `season_phase`, tại tuần `2026-11-21` có `22` đơn vị đang ở giai đoạn `dang_len` và `29` đơn vị ở trạng thái `chua_bat_dau`.
 
 ![Mùa 2026-27 có tỷ lệ % ILI đầu mùa cao hơn rõ rệt trung vị lịch sử cùng thời điểm](figures/tv3_season_overlay.png){width=90%}
 
@@ -64,7 +67,7 @@ Tính đến tuần dữ liệu mới nhất trong kho (`2026-11-14`, tức `sea
 
 ### Độ nặng và tiến độ qua các mùa lịch sử (RQ2)
 
-Xét `15` mùa hoàn tất hợp lệ từ `2010-11` đến `2025-26` (loại `2020-21`), trong đó `14` mùa từ `2011-12` đến `2025-26` có đầy đủ `baseline` và mốc khởi phát (`669` quan sát `(bang, mùa)` có `onset_week` hợp lệ), phân bố tuần khởi phát lệch phải rõ rệt với trung vị toàn bộ là **tuần thứ `8`** (khoảng cuối tháng 11; IQR: tuần `6` đến tuần `11`), trong khi trung vị tuần đỉnh đạt **tuần thứ `16`–`17`** (giữa tháng 1).
+Xét `15` mùa hoàn tất hợp lệ từ `2010-11` đến `2025-26` (loại `2020-21`), trong đó `14` mùa từ `2011-12` đến `2025-26` có đầy đủ `baseline` và mốc khởi phát (`669` quan sát `(bang, mùa)` có `onset_week` hợp lệ), phân bố tuần khởi phát lệch phải rõ rệt với trung vị toàn bộ là **tuần thứ `8`** (khoảng cuối tháng 11; IQR: tuần `5` đến tuần `11`), trong khi trung vị tuần đỉnh đạt **tuần thứ `17`** (giữa tháng 1).
 
 | Mùa    | Nguồn (`ili` / `nssp`) | Số bang có `onset` | Tuần khởi phát trung vị | Tuần đỉnh trung vị | Đỉnh ILI trung vị (%) [IQR] | Độ nặng nhập viện trung vị (ca/100.000 dân) |
 | ------- | --------------------------- | ---------------------- | --------------------------- | ---------------------- | ------------------------------ | -------------------------------------------------- |
@@ -78,18 +81,18 @@ Xét `15` mùa hoàn tất hợp lệ từ `2010-11` đến `2025-26` (loại `2
 | 2017-18 | 50 / 0                      | 49                     | 8,0                         | 18                     | 7,17 [5,32–10,76]             | –                                                 |
 | 2018-19 | 50 / 0                      | 49                     | 10,0                        | 20                     | 5,22 [3,78–7,40]              | –                                                 |
 | 2019-20 | 50 / 0                      | 49                     | 8,0                         | 19                     | 7,52 [5,32–9,80]              | –                                                 |
-| 2021-22 | 51 / 0                      | 45                     | 11,0                        | 13                     | 3,70 [3,01–5,51]              | 1,9                                                |
+| 2021-22 | 51 / 0                      | 42                     | 11,0                        | 13                     | 3,66 [3,00–5,51]              | 1,9                                                |
 | 2022-23 | 51 / 0                      | 50                     | 4,0                         | 9                      | 8,09 [5,81–9,82]              | 9,9                                                |
 | 2023-24 | 51 / 0                      | 50                     | 8,0                         | 13                     | 6,00 [4,22–8,60]              | 6,7                                                |
 | 2024-25 | 51 / 0                      | 51                     | 11,0                        | 19                     | 7,75 [5,52–10,08]             | 17,9                                               |
-| 2025-26 | 43 / 8                      | 50                     | 10,0                        | 13                     | 8,06 [5,56–10,43]             | 13,2                                               |
+| 2025-26 | 43 / 8                      | 50                     | 10,0                        | 13                     | 8,15 [5,56–10,43]             | 13,2                                               |
 
 : Tổng hợp các mốc mùa và độ nặng qua 15 mùa hoàn tất từ `2010-11` đến `2025-26` (không tính mùa `2020-21`)
 
 Bốn đặc điểm chính nổi bật qua bảng tổng hợp và các biểu đồ phân phối:
 
 - **Đến sớm không đồng nghĩa với mùa dịch nặng**: Mùa `2022-23` bùng phát sớm nhất chuỗi lịch sử (trung vị khởi phát tuần `4`, đỉnh tuần `9`), nhưng độ nặng nhập viện NHSN trung vị (`9,9` ca/100.000 dân) thấp hơn rõ rệt so với hai mùa khởi phát muộn là `2024-25` (`17,9` ca/100.000 dân — nặng nhất kể từ khi NHSN phủ đủ 51 bang, với toàn bộ `51/51` đơn vị đạt mức `cao` hoặc `rat_cao`) và `2025-26` (`13,2` ca/100.000 dân, tăng tốc lên đỉnh chỉ sau 3 tuần từ tuần `10` đến tuần `13`). Vì vậy, việc mùa `2026-27` khởi phát sớm chưa đủ cơ sở để kết luận năm nay sẽ có gánh nặng nhập viện cao.
-- **Cẩn trọng khi dùng đỉnh `% ILI` để so sánh độ nặng trước và sau COVID-19**: Đỉnh `% ILI` các mùa hậu đại dịch (`7,75%–8,09%`) cao hơn mặt bằng trước đại dịch một phần do mức nền ILI ngoại trú sau COVID-19 đã dịch chuyển lên cao hơn; do đó, đánh giá độ nặng giữa các năm cần dựa vào tỷ lệ nhập viện NHSN thay vì chỉ dựa vào `% ILI`.
+- **Cẩn trọng khi dùng đỉnh `% ILI` để so sánh độ nặng trước và sau COVID-19**: Đỉnh `% ILI` các mùa hậu đại dịch (`7,75%–8,15%`) cao hơn mặt bằng trước đại dịch một phần do mức nền ILI ngoại trú sau COVID-19 đã dịch chuyển lên cao hơn; do đó, đánh giá độ nặng giữa các năm cần dựa vào tỷ lệ nhập viện NHSN thay vì chỉ dựa vào `% ILI`.
 - **Không có xu hướng sớm dần hay muộn dần mang ý nghĩa thống kê**: Kiểm định xu hướng phi tham số Mann–Kendall trên trung vị tuần khởi phát toàn quốc qua `14` mùa (`2011-12` đến `2025-26`) cho kết quả **Kendall $\tau = 0,375$, $p = 0,073$** — chưa đạt ngưỡng ý nghĩa $\alpha = 0,05$, cho thấy biến động sớm/muộn chủ yếu mang tính đặc thù từng mùa hơn là xu thế dài hạn.
 - **Quán tính ngắn hạn rất mạnh của chuỗi `% ILI`**: Phân tích tự tương quan trong nội bộ từng mùa trên dữ liệu toàn quốc cho thấy hệ số tương quan bậc 1 đạt **`r = 0,965`** và giảm đều qua các độ trễ tuần tiếp theo. Đặc tính này giải thích vì sao các đặc trưng trễ của `ili_pct` giữ vai trò nền tảng trong mô hình dự báo vượt ngưỡng (Chương 5), đồng thời đòi hỏi ước lượng sai số chuẩn cụm theo bang trong hồi quy giải thích (Chương 4).
 
@@ -122,7 +125,7 @@ Trái với kỳ vọng phổ biến rằng dữ liệu nước thải luôn ph�
 
 ### Trình tự lan dịch giữa các bang qua biểu đồ nhiệt
 
-Khi sắp xếp `51` bang/đặc khu của mùa `2024-25` theo thứ tự tuần khởi phát từ sớm nhất đến muộn nhất, biểu đồ nhiệt cho thấy khoảng cách khởi phát giữa nhóm bang đầu và cuối kéo dài tới `15` tuần: các bang phía Nam và vùng Duyên hải Vịnh như `LA` (tuần `3`), `NJ` (tuần `4`), `AZ`, `FL` (tuần `6`) và `GA` (tuần `7`) bùng phát sớm nhất, trong khi các bang vùng núi phía Bắc và Trung Tây như `ND` (tuần `16`), `MT` và `WV` (tuần `18`) khởi phát muộn hơn hơn 3 tháng nhưng đạt đỉnh gần như đồng thời với phần còn lại của cả nước quanh tuần `17`–`20`.
+Khi sắp xếp `51` bang/đặc khu của mùa `2024-25` theo thứ tự tuần khởi phát từ sớm nhất đến muộn nhất, biểu đồ nhiệt cho thấy khoảng cách khởi phát giữa nhóm bang đầu và cuối kéo dài tới `14` tuần: các bang phía Nam và vùng Duyên hải Vịnh như `LA` (tuần `4`), `NJ` (tuần `5`), `AZ`, `FL` (tuần `6`) và `GA` (tuần `7`) bùng phát sớm nhất, trong khi các bang vùng núi phía Bắc và Trung Tây như `ND` (tuần `16`), `MT` và `WV` (tuần `18`) khởi phát muộn hơn hơn 3 tháng nhưng đạt đỉnh gần như đồng thời với phần còn lại của cả nước quanh tuần `17`–`20`.
 
 ![Sắp xếp các bang theo tuần khởi phát mùa 2024-25 cho thấy rõ trình tự lan dịch](figures/tv3_heatmap_state_week.png){width=90%}
 
