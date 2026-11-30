@@ -1,0 +1,9 @@
+# Thu vien cho dashboard (TV6). Streamlit Community Cloud doc file nay vi nam cung thu muc voi app.py.
+# Cai tren may: pip install -r src/fluwatch/dashboard/requirements.txt
+# Ghim streamlit dung ban da chay thu (streamlit 1.45.1 can pandas < 3).
+streamlit==1.45.1
+altair>=5.4,<6
+pandas>=2.2,<3
+numpy>=2.0,<3
+pyarrow>=15.0
+huggingface_hub>=0.24

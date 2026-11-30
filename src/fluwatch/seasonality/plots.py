@@ -105,7 +105,7 @@ def plot_season_overlay(df: pd.DataFrame, output_dir: Path, current_season: str 
     ax.grid(axis='y', linestyle='--', alpha=0.3)
 
     plt.tight_layout()
-    fig.savefig(output_dir / 'season_overlay.png')
+    fig.savefig(output_dir / 'tv3_season_overlay.png')
     plt.close(fig)
 
 
@@ -124,7 +124,7 @@ def plot_severity_boxplot(milestones: pd.DataFrame, output_dir: Path):
     ax.grid(axis='y', linestyle='--', alpha=0.3)
 
     plt.tight_layout()
-    fig.savefig(output_dir / 'severity_boxplot.png')
+    fig.savefig(output_dir / 'tv3_severity_boxplot.png')
     plt.close(fig)
 
 
@@ -146,7 +146,7 @@ def plot_onset_distribution(milestones: pd.DataFrame, output_dir: Path):
     ax.set_ylabel("Số cặp bang × mùa")
 
     plt.tight_layout()
-    fig.savefig(output_dir / 'onset_histogram.png')
+    fig.savefig(output_dir / 'tv3_onset_histogram.png')
     plt.close(fig)
 
 
@@ -196,7 +196,7 @@ def plot_onset_ridgeline(milestones: pd.DataFrame, output_dir: Path):
     ax.set_title("Phân bố tuần khởi phát dịch dịch chuyển rõ rệt qua các mùa cúm")
 
     plt.tight_layout()
-    fig.savefig(output_dir / 'onset_ridgeline.png')
+    fig.savefig(output_dir / 'tv3_onset_ridgeline.png')
     plt.close(fig)
 
 
@@ -222,7 +222,7 @@ def plot_lag_and_acf(df: pd.DataFrame, output_dir: Path):
     ax[1].set_ylabel("Hệ số tự tương quan")
 
     plt.tight_layout()
-    fig.savefig(output_dir / 'lag_acf_ili.png')
+    fig.savefig(output_dir / 'tv3_lag_acf_ili.png')
     plt.close(fig)
 
 
@@ -248,19 +248,25 @@ def plot_state_week_heatmap(df: pd.DataFrame, milestones: pd.DataFrame, output_d
     ax.set_ylabel("Bang (Xếp từ khởi phát sớm nhất đến muộn nhất)")
 
     plt.tight_layout()
-    fig.savefig(output_dir / 'heatmap_state_week.png')
+    fig.savefig(output_dir / 'tv3_heatmap_state_week.png')
     plt.close(fig)
 
 
-def plot_cluster_dendrogram(Z: np.ndarray, state_labels: list, best_k: int, output_dir: Path):
+def plot_cluster_dendrogram(Z: np.ndarray, state_labels: list, best_k: int | Path = None, output_dir: Path = None):
     setup_style()
+
+    if isinstance(best_k, (str, Path)) and output_dir is None:
+        output_dir = Path(best_k)
+        best_k = None
 
     fig, ax = plt.subplots(figsize=(12, 5))
     upper_labels = [s.upper() for s in state_labels]
-    if best_k >= 2 and len(Z) >= best_k:
+    if best_k is not None and best_k >= 2 and len(Z) >= best_k:
         color_threshold = 0.5 * (Z[-best_k, 2] + Z[-(best_k - 1), 2])
+        title = f"Phân cụm thứ bậc chia {len(state_labels)} đơn vị thành {best_k} nhóm theo hình dạng đường cong mùa vụ"
     else:
         color_threshold = 0.7 * max(Z[:, 2])
+        title = f"Phân cụm Ward {len(state_labels)} bang theo hình dạng đường cong mùa cúm"
 
     dendrogram(
         Z,
@@ -271,12 +277,12 @@ def plot_cluster_dendrogram(Z: np.ndarray, state_labels: list, best_k: int, outp
         color_threshold=color_threshold,
     )
 
-    ax.set_title(f"Phân cụm thứ bậc chia {len(state_labels)} đơn vị thành {best_k} nhóm theo hình dạng đường cong mùa vụ")
+    ax.set_title(title)
     ax.set_xlabel("Bang / Đặc khu")
     ax.set_ylabel("Khoảng cách liên kết Ward (Đường cong chuẩn hóa Z-score)")
 
     plt.tight_layout()
-    fig.savefig(output_dir / 'dendrogram.png')
+    fig.savefig(Path(output_dir) / 'tv3_dendrogram.png')
     plt.close(fig)
 
 
@@ -356,5 +362,65 @@ def plot_spatial_onset_spread(milestones: pd.DataFrame, dim_state_or_centroids=N
     fig.suptitle(suptitle, fontweight='bold', y=1.02)
 
     plt.tight_layout()
-    fig.savefig(output_dir / 'spatial_onset_correlation.png', bbox_inches='tight')
+    fig.savefig(Path(output_dir) / 'tv3_spatial_onset_correlation.png', bbox_inches='tight')
+    plt.close(fig)
+
+
+def plot_signal_lead(lead: pd.DataFrame, output_dir: Path):
+    setup_style()
+
+    d = lead.sort_values('lead_mean')
+    fig, ax = plt.subplots(figsize=(8, 4))
+    ax.barh(d['ten'], d['lead_mean'], color='#0072B2')
+    for y, (m, s) in enumerate(zip(d['lead_mean'], d['share_earlier'])):
+        ax.text(m + 0.05, y, f"{m:.1f} tuần, {s:.0%} bang-mùa đi trước", va='center', fontsize=9)
+    ax.axvline(0, color='#555555', linewidth=0.8)
+    ax.set_xlabel("Đạt nửa đỉnh trước nhập viện (tuần, trung bình)")
+    ax.set_title("Tín hiệu nào báo sớm nhất (mùa 2022-23 đến 2025-26)")
+    ax.set_xlim(0, max(3.5, d['lead_mean'].max() + 1.8))
+    plt.tight_layout()
+    fig.savefig(output_dir / 'tv3_signal_lead.png')
+    plt.close(fig)
+
+
+def plot_season_progress(progress: dict, output_dir: Path):
+    setup_style()
+
+    hist = progress['history']
+    names = list(hist) + [progress['season']]
+    vals = list(hist.values()) + [progress['states_onset_now']]
+    colors = ['#BDBDBD'] * len(hist) + ['#D55E00']
+    fig, ax = plt.subplots(figsize=(9, 4))
+    ax.bar(names, vals, color=colors)
+    ax.axhline(progress['history_median'], color='#0072B2', linestyle='--', linewidth=1.2)
+    ax.text(len(names) - 0.5, progress['history_median'] + 0.8, f"trung vị {progress['history_median']:.0f}",
+            color='#0072B2', ha='right', fontsize=9)
+    ax.set_ylabel("Số bang đã khởi phát")
+    ax.set_title(f"Số bang đã khởi phát đến tuần {progress['onset_confirmed_by_week']} của mùa")
+    plt.xticks(rotation=30)
+    plt.tight_layout()
+    fig.savefig(output_dir / 'tv3_season_progress.png')
+    plt.close(fig)
+
+
+def plot_onset_latitude(milestones: pd.DataFrame, dim_state: pd.DataFrame, spread: dict, output_dir: Path):
+    setup_style()
+
+    x = milestones[~milestones['season'].isin(['2009-10', '2010-11', '2020-21'])
+                   & (milestones['season'] < milestones['season'].max())].dropna(subset=['onset_week']).copy()
+    x['rk'] = x.groupby('season')['onset_week'].rank(pct=True)
+    s = x.groupby('state')['rk'].mean().rename('rk').reset_index().merge(dim_state, on='state')
+    s = s[s['contiguous'].astype(bool)]
+    fig, ax = plt.subplots(figsize=(8, 5))
+    ax.scatter(s['lat'], s['rk'], color='#009E73', s=22)
+    for r in s.itertuples():
+        ax.annotate(r.state.upper(), (r.lat, r.rk), fontsize=7, xytext=(2, 2), textcoords='offset points')
+    b = np.polyfit(s['lat'], s['rk'], 1)
+    xs = np.linspace(s['lat'].min(), s['lat'].max(), 50)
+    ax.plot(xs, np.polyval(b, xs), color='#D55E00', linewidth=1.5)
+    ax.set_xlabel("Vĩ độ (°B)")
+    ax.set_ylabel("Thứ hạng khởi phát trung bình (0 = sớm nhất)")
+    ax.set_title(f"Bang phía Nam khởi phát sớm hơn (Spearman ρ = {spread['rho_lat']:.2f}, p = {spread['p_lat']:.1e})")
+    plt.tight_layout()
+    fig.savefig(output_dir / 'tv3_onset_latitude.png')
     plt.close(fig)

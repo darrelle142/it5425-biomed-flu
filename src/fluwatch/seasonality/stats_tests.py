@@ -107,8 +107,9 @@ def run_hhs_comparisons(milestones_df: pd.DataFrame, dim_state: pd.DataFrame):
     )
 
     metrics = [onset_col, 'peak_value']
-    if 'peak_rate_flu' in merged.columns:
-        metrics.append('peak_rate_flu')
+    for sev_col in ('severity', 'peak_rate_flu'):
+        if sev_col in merged.columns:
+            metrics.append(sev_col)
 
     kw_results = []
     dunn_frames = []
