@@ -12,16 +12,19 @@ HUONG DAN (phan nay khong hien trong bao cao):
 
     : Tieu de bang
 - Trich dan: [@shaman2010]; them tai lieu moi vao reports/references.bib.
-- So lieu trong phan ket qua lay tu ban da khoa (tag v2026-11-26 tren Hugging Face).
+- So lieu trong phan ket qua lay tu ban da khoa (tag v2026-11-30 tren Hugging Face).
 - Xem thu ca quyen: python reports/build_report.py
-- BAN NHAP do TV1 soan 24/11/2026 tu ket qua python pipelines/03_season_eda.py (business/ tag v2026-11-22).
-  TV3 doc lai, sua van phong, bo sung; sau khi khoa so lieu 26/11 chay lai pipeline va cap nhat cac con so.
+- TV3 30/11/2026: so lieu chuong nay tu python pipelines/03_season_eda.py tren business/ tag v2026-11-30
+  (du lieu tuan nhu tag v2026-11-28, moc mua theo code TV3 tren main). season_milestones.parquet trong tag
+  trung tung o voi ban chay tren may. Rieng muc "Trang thai mua hien tai" lay tu ban da sua season_progress
+  (tuan xac nhan tinh tu tuan moi nhat co so ILI); season_insights.json trong tag v2026-11-30 la ban truoc khi
+  sua (ghi den tuan 5), se dung sau lan chay workflow tiep theo. Xem docs/sua_doi_moc_mua_30_11.md.
   So lieu goc: data/business/season_insights.json, season_signal_lead.csv, hhs_kruskal_results.csv, hhs_dunn_posthoc.csv.
 -->
 
 # Mô tả mùa vụ, khám phá dữ liệu và phân cụm
 
-Chương này triển khai mô-đun phân tích mùa vụ (`src/fluwatch/seasonality/` và `pipelines/03_season_eda.py`) trên dữ liệu chuẩn hóa từ kho `data/business/` (`44.931` dòng × `90` cột trong `fact_flu_week`, phạm vi từ tuần kết thúc `2010-01-02` đến `2026-11-14`, tương ứng các mùa từ `2009-10` đến tuần thứ 6 của mùa `2026-27`) [@fludataset]. Nội dung chương trả lời ba câu hỏi nghiên cứu đầu tiên: xác định trạng thái pha dịch hiện tại (**RQ1**), so sánh mức độ sớm/muộn và nhẹ/nặng của các mùa (**RQ2**), và nhận diện trình tự lan dịch, các nhóm bang tương đồng cũng như hướng lan theo không gian (**RQ3**). Toàn bộ bảng kết quả (`season_milestones.parquet`, `season_phase.parquet`, `state_cluster.parquet`) được xuất theo chuẩn hợp đồng dữ liệu để Chương 4, Chương 5 và trang Dashboard dùng chung một hệ quy chiếu.
+Chương này triển khai mô-đun phân tích mùa vụ (`src/fluwatch/seasonality/` và `pipelines/03_season_eda.py`) trên dữ liệu chuẩn hóa từ kho `data/business/` (`44.982` dòng × `90` cột trong `fact_flu_week`, phạm vi từ tuần kết thúc `2010-01-02` đến `2026-11-21`, tương ứng các mùa từ `2009-10` đến tuần thứ 7 của mùa `2026-27`; riêng ILINet và xét nghiệm mới có số đến tuần `2026-11-14`, tức tuần thứ 6) [@fludataset]. Nội dung chương trả lời ba câu hỏi nghiên cứu đầu tiên: xác định trạng thái pha dịch hiện tại (**RQ1**), so sánh mức độ sớm/muộn và nhẹ/nặng của các mùa (**RQ2**), và nhận diện trình tự lan dịch, các nhóm bang tương đồng cũng như hướng lan theo không gian (**RQ3**). Toàn bộ bảng kết quả (`season_milestones.parquet`, `season_phase.parquet`, `state_cluster.parquet`) được xuất theo chuẩn hợp đồng dữ liệu để Chương 4, Chương 5 và trang Dashboard dùng chung một hệ quy chiếu.
 
 ## Định nghĩa mốc mùa
 
@@ -56,7 +59,7 @@ Toàn bộ kết quả mốc mùa được xuất ra `season_milestones.parquet`
 
 ### Trạng thái mùa hiện tại 2026-27 (RQ1)
 
-Tính đến tuần dữ liệu mới nhất trong kho (`2026-11-14`, tức `season_week = 6` của mùa `2026-27`), chuỗi `% ILI` toàn quốc đạt `3,57%`, cao gấp gần đôi trung vị lịch sử tại cùng tuần thứ 6 (`1,86%`). Vì mỗi mốc khởi phát cần 3 tuần liên tiếp vượt ngưỡng nên tại tuần 6 chỉ có thể xác nhận khởi phát từ tuần thứ 4 trở về trước: đã có **`22` bang/đặc khu** khởi phát và được xác nhận (gồm `CA`, `TX`, `WA`, `NV` và nhiều bang phía Nam/Tây, với tỷ lệ xét nghiệm dương tính phổ biến từ `8%` đến `18%`, khẳng định đây là đợt lưu hành cúm thật). Ở cùng tuần thứ 4 qua `10` mùa kể từ `2016-17`, trung vị lịch sử chỉ là **`4` bang**; mùa `2026-27` đứng **thứ 2 sớm nhất** và chỉ xếp sau mùa bùng phát sớm kỷ lục `2022-23` (`26` bang). Theo `season_phase`, tại mốc `2026-11-14` có `22` đơn vị đang ở giai đoạn `dang_len` và `29` đơn vị ở trạng thái `chua_bat_dau`.
+Tính đến tuần mới nhất có số ILINet (`2026-11-14`, tức `season_week = 6` của mùa `2026-27`; kho đã có dòng tuần `2026-11-21` nhưng ILINet và xét nghiệm của tuần này chưa công bố), chuỗi `% ILI` toàn quốc đạt `3,57%`, cao gấp gần đôi trung vị lịch sử tại cùng tuần thứ 6 (`1,86%`). Vì mỗi mốc khởi phát cần 3 tuần liên tiếp vượt ngưỡng nên tại tuần 6 chỉ có thể xác nhận khởi phát từ tuần thứ 4 trở về trước: đã có **`22` bang/đặc khu** khởi phát và được xác nhận (gồm `CA`, `TX`, `WA`, `NV` và nhiều bang phía Nam/Tây; ở tuần 6, tỷ lệ xét nghiệm dương tính của 15 bang trong số này có số cấp bang có trung vị `12,1%`, khoảng tứ phân vị `9,3%`–`16,2%`, khẳng định đây là đợt lưu hành cúm thật). Ở cùng tuần thứ 4 của `9` mùa trước kể từ `2016-17` (bỏ `2020-21`), trung vị lịch sử chỉ là **`4` bang**; trong `10` mùa so sánh, mùa `2026-27` đứng **thứ 2 sớm nhất** và chỉ xếp sau mùa bùng phát sớm kỷ lục `2022-23` (`26` bang). Phép so sánh chỉ đếm các khởi phát đến cùng tuần đã xác nhận được ở mùa hiện tại, để không so mùa đang diễn ra với các mùa đã có đủ số liệu. Theo `season_phase`, tại tuần `2026-11-21` có `22` đơn vị đang ở giai đoạn `dang_len` và `29` đơn vị ở trạng thái `chua_bat_dau`.
 
 ![Mùa 2026-27 có tỷ lệ % ILI đầu mùa cao hơn rõ rệt trung vị lịch sử cùng thời điểm](figures/tv3_season_overlay.png){width=90%}
 
