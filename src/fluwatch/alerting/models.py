@@ -156,7 +156,7 @@ def build_alert_forecast(df: pd.DataFrame, fitted: dict, fitted_live: dict | Non
             "prob_exceed": p, "prob_onset": onset["prob"],
             "alert_level": np.where(p.notna(), level, None),
             "target_week": df["week"] + pd.Timedelta(weeks=h),
-            "model": e["model"], "trained_through": e["trained_through"], "split": split_of(df["season"]),
+            "threshold": e["thr"], "model": e["model"], "trained_through": e["trained_through"], "split": split_of(df["season"]),
             "is_preliminary": df["is_preliminary"], "is_stub": False,
         })
         frames.append(fr[p.notna()])
