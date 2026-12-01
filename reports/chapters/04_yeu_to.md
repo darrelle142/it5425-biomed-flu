@@ -11,9 +11,9 @@ HUONG DAN (phan nay khong hien trong bao cao):
 
     : Tieu de bang
 - Trich dan: [@shaman2010]; them tai lieu moi vao reports/references.bib.
-- So lieu trong phan ket qua lay tu ban da khoa (tag v2026-11-30 tren Hugging Face).
+- So lieu trong phan ket qua lay tu ban da khoa (tag v2026-11-30-2 tren Hugging Face).
 - Xem thu ca quyen: python reports/build_report.py
-- So lieu chuong nay: chay python pipelines/04_risk_factors.py --sim --do-nhay tren business/ tag v2026-11-30
+- So lieu chuong nay: chay python pipelines/04_risk_factors.py --sim --do-nhay tren business/ tag v2026-11-30-2
   (TV4, 30/11/2026; du lieu tuan nhu tag v2026-11-28, moc khoi phat theo code TV3 tren main).
   Bang do nhay Shaman: reports/tv4/shaman_do_nhay.csv (thiet ke chot truoc khi tinh).
 -->
@@ -22,7 +22,7 @@ HUONG DAN (phan nay khong hien trong bao cao):
 
 Chương này trả lời RQ4: yếu tố môi trường và xã hội nào (độ ẩm tuyệt đối, bụi mịn PM2.5, độ phủ vaccine, kỳ nghỉ lễ) đi kèm hoạt động cúm cao hơn, và đi trước bao nhiêu tuần. Mọi phân tích theo khung ba tầng của kế hoạch: một yếu tố chỉ được coi là có liên hệ khi ghép được về mặt kỹ thuật (tầng 1, Chương 2), có bằng chứng đã công bố (tầng 2) và mối liên hệ xuất hiện lại trên chính dữ liệu thật của nhóm (tầng 3).
 
-Toàn bộ số liệu trong chương lấy từ kho `business/` phiên bản `v2026-11-30` trên Hugging Face, chạy bằng `python pipelines/04_risk_factors.py --sim --do-nhay`. Đặc tả phân tích (mẫu, biến, mô hình, cách tính khoảng tin cậy) được chốt và ghi lại trước khi xem kết quả, để tránh chọn cách làm theo kết quả đẹp.
+Toàn bộ số liệu trong chương lấy từ kho `business/` phiên bản `v2026-11-30-2` trên Hugging Face, chạy bằng `python pipelines/04_risk_factors.py --sim --do-nhay`. Đặc tả phân tích (mẫu, biến, mô hình, cách tính khoảng tin cậy) được chốt và ghi lại trước khi xem kết quả, để tránh chọn cách làm theo kết quả đẹp.
 
 ## Bảng bằng chứng từ các nghiên cứu
 

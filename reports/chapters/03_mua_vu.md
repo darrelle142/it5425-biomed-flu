@@ -12,13 +12,12 @@ HUONG DAN (phan nay khong hien trong bao cao):
 
     : Tieu de bang
 - Trich dan: [@shaman2010]; them tai lieu moi vao reports/references.bib.
-- So lieu trong phan ket qua lay tu ban da khoa (tag v2026-11-30 tren Hugging Face).
+- So lieu trong phan ket qua lay tu ban da khoa (tag v2026-11-30-2 tren Hugging Face).
 - Xem thu ca quyen: python reports/build_report.py
-- TV3 30/11/2026: so lieu chuong nay tu python pipelines/03_season_eda.py tren business/ tag v2026-11-30
-  (du lieu tuan nhu tag v2026-11-28, moc mua theo code TV3 tren main). season_milestones.parquet trong tag
-  trung tung o voi ban chay tren may. Rieng muc "Trang thai mua hien tai" lay tu ban da sua season_progress
-  (tuan xac nhan tinh tu tuan moi nhat co so ILI); season_insights.json trong tag v2026-11-30 la ban truoc khi
-  sua (ghi den tuan 5), se dung sau lan chay workflow tiep theo. Xem docs/sua_doi_moc_mua_30_11.md.
+- TV3 30/11/2026: so lieu chuong nay tu python pipelines/03_season_eda.py tren business/ tag v2026-11-30-2
+  (du lieu tuan giong tag v2026-11-28 tung o, moc mua theo code TV3 tren main; season_insights.json da co ban sua
+  season_progress). ILI toan quoc: trung binh co trong so dan so bang (nhu CDC wILI), chot 30/11.
+  Xem docs/sua_doi_moc_mua_30_11.md.
   So lieu goc: data/business/season_insights.json, season_signal_lead.csv, hhs_kruskal_results.csv, hhs_dunn_posthoc.csv.
 -->
 
@@ -59,7 +58,7 @@ Toàn bộ kết quả mốc mùa được xuất ra `season_milestones.parquet`
 
 ### Trạng thái mùa hiện tại 2026-27 (RQ1)
 
-Tính đến tuần mới nhất có số ILINet (`2026-11-14`, tức `season_week = 6` của mùa `2026-27`; kho đã có dòng tuần `2026-11-21` nhưng ILINet và xét nghiệm của tuần này chưa công bố), chuỗi `% ILI` toàn quốc đạt `3,57%`, cao gấp gần đôi trung vị lịch sử tại cùng tuần thứ 6 (`1,86%`). Vì mỗi mốc khởi phát cần 3 tuần liên tiếp vượt ngưỡng nên tại tuần 6 chỉ có thể xác nhận khởi phát từ tuần thứ 4 trở về trước: đã có **`22` bang/đặc khu** khởi phát và được xác nhận (gồm `CA`, `TX`, `WA`, `NV` và nhiều bang phía Nam/Tây; ở tuần 6, tỷ lệ xét nghiệm dương tính của 15 bang trong số này có số cấp bang có trung vị `12,1%`, khoảng tứ phân vị `9,3%`–`16,2%`, khẳng định đây là đợt lưu hành cúm thật). Ở cùng tuần thứ 4 của `9` mùa trước kể từ `2016-17` (bỏ `2020-21`), trung vị lịch sử chỉ là **`4` bang**; trong `10` mùa so sánh, mùa `2026-27` đứng **thứ 2 sớm nhất** và chỉ xếp sau mùa bùng phát sớm kỷ lục `2022-23` (`26` bang). Phép so sánh chỉ đếm các khởi phát đến cùng tuần đã xác nhận được ở mùa hiện tại, để không so mùa đang diễn ra với các mùa đã có đủ số liệu. Theo `season_phase`, tại tuần `2026-11-21` có `22` đơn vị đang ở giai đoạn `dang_len` và `29` đơn vị ở trạng thái `chua_bat_dau`.
+Tính đến tuần mới nhất có số ILINet (`2026-11-14`, tức `season_week = 6` của mùa `2026-27`; kho đã có dòng tuần `2026-11-21` nhưng ILINet và xét nghiệm của tuần này chưa công bố), chuỗi `% ILI` toàn quốc đạt `3,77%`, cao gấp gần đôi trung vị lịch sử tại cùng tuần thứ 6 (`1,86%`; `% ILI` toàn quốc trong chương này là trung bình `% ILI` các bang có trọng số theo dân số bang, giống chỉ số wILI toàn quốc của CDC; CDC công bố `3,80%` cho tuần này). Vì mỗi mốc khởi phát cần 3 tuần liên tiếp vượt ngưỡng nên tại tuần 6 chỉ có thể xác nhận khởi phát từ tuần thứ 4 trở về trước: đã có **`22` bang/đặc khu** khởi phát và được xác nhận (gồm `CA`, `TX`, `WA`, `NV` và nhiều bang phía Nam/Tây; ở tuần 6, tỷ lệ xét nghiệm dương tính của 15 bang trong số này có số cấp bang có trung vị `12,1%`, khoảng tứ phân vị `9,3%`–`16,2%`, khẳng định đây là đợt lưu hành cúm thật). Ở cùng tuần thứ 4 của `9` mùa trước kể từ `2016-17` (bỏ `2020-21`), trung vị lịch sử chỉ là **`4` bang**; trong `10` mùa so sánh, mùa `2026-27` đứng **thứ 2 sớm nhất** và chỉ xếp sau mùa bùng phát sớm kỷ lục `2022-23` (`26` bang). Phép so sánh chỉ đếm các khởi phát đến cùng tuần đã xác nhận được ở mùa hiện tại, để không so mùa đang diễn ra với các mùa đã có đủ số liệu. Theo `season_phase`, tại tuần `2026-11-21` có `22` đơn vị đang ở giai đoạn `dang_len` và `29` đơn vị ở trạng thái `chua_bat_dau`.
 
 ![Mùa 2026-27 có tỷ lệ % ILI đầu mùa cao hơn rõ rệt trung vị lịch sử cùng thời điểm](figures/tv3_season_overlay.png){width=90%}
 
@@ -94,7 +93,7 @@ Bốn đặc điểm chính nổi bật qua bảng tổng hợp và các biểu 
 - **Đến sớm không đồng nghĩa với mùa dịch nặng**: Mùa `2022-23` bùng phát sớm nhất chuỗi lịch sử (trung vị khởi phát tuần `4`, đỉnh tuần `9`), nhưng độ nặng nhập viện NHSN trung vị (`9,9` ca/100.000 dân) thấp hơn rõ rệt so với hai mùa khởi phát muộn là `2024-25` (`17,9` ca/100.000 dân — nặng nhất kể từ khi NHSN phủ đủ 51 bang, với toàn bộ `51/51` đơn vị đạt mức `cao` hoặc `rat_cao`) và `2025-26` (`13,2` ca/100.000 dân, tăng tốc lên đỉnh chỉ sau 3 tuần từ tuần `10` đến tuần `13`). Vì vậy, việc mùa `2026-27` khởi phát sớm chưa đủ cơ sở để kết luận năm nay sẽ có gánh nặng nhập viện cao.
 - **Cẩn trọng khi dùng đỉnh `% ILI` để so sánh độ nặng trước và sau COVID-19**: Đỉnh `% ILI` các mùa hậu đại dịch (`7,75%–8,15%`) cao hơn mặt bằng trước đại dịch một phần do mức nền ILI ngoại trú sau COVID-19 đã dịch chuyển lên cao hơn; do đó, đánh giá độ nặng giữa các năm cần dựa vào tỷ lệ nhập viện NHSN thay vì chỉ dựa vào `% ILI`.
 - **Không có xu hướng sớm dần hay muộn dần mang ý nghĩa thống kê**: Kiểm định xu hướng phi tham số Mann–Kendall trên trung vị tuần khởi phát toàn quốc qua `14` mùa (`2011-12` đến `2025-26`) cho kết quả **Kendall $\tau = 0,375$, $p = 0,073$** — chưa đạt ngưỡng ý nghĩa $\alpha = 0,05$, cho thấy biến động sớm/muộn chủ yếu mang tính đặc thù từng mùa hơn là xu thế dài hạn.
-- **Quán tính ngắn hạn rất mạnh của chuỗi `% ILI`**: Phân tích tự tương quan trong nội bộ từng mùa trên dữ liệu toàn quốc cho thấy hệ số tương quan bậc 1 đạt **`r = 0,965`** và giảm đều qua các độ trễ tuần tiếp theo. Đặc tính này giải thích vì sao các đặc trưng trễ của `ili_pct` giữ vai trò nền tảng trong mô hình dự báo vượt ngưỡng (Chương 5), đồng thời đòi hỏi ước lượng sai số chuẩn cụm theo bang trong hồi quy giải thích (Chương 4).
+- **Quán tính ngắn hạn rất mạnh của chuỗi `% ILI`**: Phân tích tự tương quan trong nội bộ từng mùa trên dữ liệu toàn quốc cho thấy hệ số tương quan bậc 1 đạt **`r = 0,967`** và giảm đều qua các độ trễ tuần tiếp theo. Đặc tính này giải thích vì sao các đặc trưng trễ của `ili_pct` giữ vai trò nền tảng trong mô hình dự báo vượt ngưỡng (Chương 5), đồng thời đòi hỏi ước lượng sai số chuẩn cụm theo bang trong hồi quy giải thích (Chương 4).
 
 ![Đỉnh % ILI giữa các mùa biến động mạnh, các mùa sau đại dịch có trung vị cao hơn](figures/tv3_severity_boxplot.png){width=90%}
 
@@ -102,7 +101,7 @@ Bốn đặc điểm chính nổi bật qua bảng tổng hợp và các biểu 
 
 ![Phân bố tuần khởi phát dịch dịch chuyển rõ rệt qua các mùa cúm](figures/tv3_onset_ridgeline.png){width=85%}
 
-![Chuỗi % ILI theo tuần có tự tương quan bậc 1 rất mạnh (r = 0,965) và giảm đều qua nhiều tuần trễ](figures/tv3_lag_acf_ili.png){width=90%}
+![Chuỗi % ILI theo tuần có tự tương quan bậc 1 rất mạnh (r = 0,967) và giảm đều qua nhiều tuần trễ](figures/tv3_lag_acf_ili.png){width=90%}
 
 ## Tín hiệu nào báo sớm nhất
 

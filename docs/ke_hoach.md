@@ -6,7 +6,7 @@
 
 ## 1. Tóm tắt 1 phút
 
-- **Nộp bài: chủ nhật 29/11/2026** (thầy cho thêm 1 tuần). Khóa số liệu: thứ Năm 26/11, 18:00 (tag `v2026-11-26` trên Hugging Face). Lịch mới: mục 1b; các ngày trong mục 5, 6, 9 là lịch gốc, cộng thêm 7 ngày.
+- **Nộp bài: chủ nhật 29/11/2026** (thầy cho thêm 1 tuần). Khóa số liệu: kế hoạch là thứ Năm 26/11 (tag `v2026-11-26`), nhưng tag này không được tạo. **Tag khóa thật: `v2026-11-30-2`** (30/11, sau khi chạy lại mốc mùa theo định nghĩa mới, xem `docs/sua_doi_moc_mua_30_11.md`). Lịch mới: mục 1b; các ngày trong mục 5, 6, 9 là lịch gốc, cộng thêm 7 ngày.
 - **Cả 6 người làm song song từ 15/11**, nhờ chốt trước tên file và tên cột (mục 4). Không ai phải chờ người khác xong mới bắt đầu.
 - **Dữ liệu chung** chỉ ở Hugging Face `DragonBornRay/FluDataset`, đã có số liệu đến tuần 07/11/2026, tự cập nhật mỗi thứ Bảy.
 - **Mỗi người:** đọc đoạn của mình trong [phan_cong.md](phan_cong.md), dòng của mình trong lịch (mục 5), và các file mình phải giao (mục 4.2).
@@ -24,7 +24,7 @@
 | T7 28/11 | Đọc chéo, sửa; tập thuyết trình (tối) | |
 | CN 29/11 | **Nộp báo cáo PDF và slide** | |
 
-Các lượt cập nhật tự động sáng thứ Bảy 28/11 và Chủ nhật 29/11 vẫn chạy và tạo tag mới, nhưng báo cáo chỉ dùng tag `v2026-11-26`.
+Các lượt cập nhật tự động sáng thứ Bảy 28/11 và Chủ nhật 29/11 vẫn chạy và tạo tag mới, nhưng báo cáo chỉ dùng tag khóa `v2026-11-30-2`.
 
 ## 2. Phạm vi: làm gì, hoãn gì
 
@@ -112,7 +112,7 @@ Mỗi luồng đi độc lập từ hôm nay. Ô **in đậm** là thứ giao ch
 
 1. **TV2 `load.py` (15/11 trưa) và `business/` v1 (17/11).** Đây là việc duy nhất nhiều người phụ thuộc. **TV1 đã xong mảng chính nên hỗ trợ TV2**: TV1 làm phần đọc thời tiết, EPA, vaccine trong `clean/`; TV2 làm Delphi, star schema, kiểm tra chất lượng. Hai người chia file, không sửa chung một file.
 2. **TV3 mốc mùa thật (17/11)**: TV4 cần cho Shaman, TV5 cần cho nhãn khởi phát. Trễ thì TV4, TV5 dùng stub và ghi chú.
-3. **Khóa số liệu 26/11 18:00** (gốc 19/11). Sau giờ này không chạy lại mô hình; mọi số trong báo cáo, slide, dashboard lấy từ tag `v2026-11-26`.
+3. **Khóa số liệu 26/11 18:00** (gốc 19/11). Sau giờ này không chạy lại mô hình; mọi số trong báo cáo, slide, dashboard lấy từ tag khóa (thực tế là `v2026-11-30-2`, xem dòng đầu file).
 
 ## 7. Ai sở hữu file nào
 
@@ -174,6 +174,7 @@ Kế hoạch v2 vẫn là tài liệu gốc cho định nghĩa và phương phá
 | Mục 6: tuần khởi phát = tuần đầu của 3 tuần liên tiếp `ili_pct` ≥ mức nền; chưa nói cách xác định "tuần không có cúm" | Mức nền: cách tính đổi ngày 30/11, xem dòng "mức nền" ngay dưới. **Thêm điều kiện:** tuần đầu của chuỗi 3 tuần phải có `lab_pct_pos` ≥ 2%; bang thiếu số xét nghiệm thì lấy trung vị các bang cùng vùng HHS trong tuần đó. Điều kiện xét nghiệm chỉ áp dụng từ mùa 2016-17 (trước đó chưa có số xét nghiệm). Lý do: sau COVID, ILI ngoài mùa tăng (trung vị 0,80 → 1,36) dù không có cúm, nên mùa 2021-22 có 22 bang "khởi phát" ở tuần 40 trong khi xét nghiệm dương tính gần 0%; thêm điều kiện còn 2 bang |
 | Mục 6: mức nền = trung bình + 2 độ lệch chuẩn của "tuần ngoài mùa" theo lịch (dùng đến 30/11: tuần mùa ≥ 34 hoặc ≤ 3) | **Tuần không có cúm xác định theo xét nghiệm:** trong mỗi mùa trước, lấy các tuần có `lab_pct_pos` (trung vị trượt 3 tuần) < 2% kéo dài ít nhất 3 tuần liền; nếu được ≤ 5 tuần thì dự phòng bằng tuần mùa ≥ 34 (MMWR 21–39). Mức nền = trung bình + 2 độ lệch chuẩn của các tuần đó trong 3 mùa hợp lệ gần nhất (bỏ 2009-10, 2020-21), không dùng 4 tuần số liệu sơ bộ. Ngưỡng 2% giống điều kiện khởi phát. Từ 2016-17, 76–88% bang-mùa đủ tuần theo xét nghiệm; trước 2016-17 chưa có xét nghiệm cấp bang nên luôn dùng dự phòng. **Bỏ tuần mùa ≤ 3 (MMWR 40–42) khỏi dự phòng** vì đầu tháng 10 nhiều khi đã có cúm: từ 2016-17, 17,3% bang-tuần ở tuần mùa 1–3 có xét nghiệm dương tính ≥ 2% (mùa 2022-23: 46,2%), so với 12,7% ở tuần mùa ≥ 34; trước 2016-17, ILI tuần mùa 1–3 cao hơn tuần mùa ≥ 34 ở 83% bang-mùa (trung vị 0,83% so với 0,52%, 293 bang-mùa). Ảnh hưởng (đo trên dữ liệu tag `v2026-11-28`): 275/918 bang-mùa đổi tuần khởi phát (160 lệch ≥ 2 tuần), 748 đổi mức nền. Mọi chương lấy số từ tag chạy lại ngày 30/11 (xem `docs/sua_doi_moc_mua_30_11.md`). TV3 đề xuất, chốt 30/11 |
 | Mục 6: tuần đỉnh là tuần ILI cao nhất mùa | Từ 2016-17 (nguồn `ili`), tuần đỉnh chỉ chọn trong các tuần có xét nghiệm dương tính ≥ 2% (hoặc thiếu số xét nghiệm), để không lấy đỉnh do virus khác. Mùa 2019-20 chỉ xét đến tuần mùa 24 (14/03/2020) cho cả khởi phát và đỉnh, vì sóng COVID-19 đầu tiên tạo đỉnh ILI giả. Tuần đỉnh không dùng 4 tuần sơ bộ; tuần khởi phát vẫn dò trên cả tuần sơ bộ (cần 3 tuần liên tiếp) để không báo khởi phát mùa đang diễn ra trễ khoảng 4 tuần. TV3, chốt 30/11 |
+| (Không ghi) ILI toàn quốc tính thế nào | **Trung bình `ili_pct` các bang có trọng số theo dân số bang**, giống chỉ số wILI toàn quốc của CDC (tuần 14/11/2026: nhóm 3,77%, CDC 3,80%; lệch trung bình 0,045 điểm % qua 788 tuần). Không dùng tổng `num_ili` / tổng `num_patients` (= ILI không trọng số của CDC, 3,57%): cách đó bị kéo theo bang có nhiều phòng khám báo cáo, và khác cách gộp theo dân số của cả kho (nhiệt độ, PM2.5, nước thải, nhập viện). Kết luận không đổi theo cách tính (trung vị lịch sử tuần 6 đều 1,86%, mùa 2026-27 đều cao thứ 2). Chốt 30/11 |
 | Mục 6: `onset_week`, `peak_week` kiểu ngày (từ điển dữ liệu cũ) | Là **số tuần trong mùa** (1 = tuần MMWR 40), vì TV4 (Shaman) và TV5 (nhãn) tính theo số tuần. Ngày tương ứng ở cột thêm `onset_date`, `peak_date` của `season_milestones.parquet` (dashboard dùng). Chốt 24/11 |
 | Mục 7: TV5 sinh lịch sử nhập viện giả lập 2010–2023 để huấn luyện | **Không làm**: NHSN thật đã có 3 mùa đủ 51 bang (2022-23 đến 2024-25, 532 tuần mức Cao để huấn luyện), test trên 2025-26 và backtest như lúc công bố. Giả lập chỉ dùng ở TV4 để kiểm tra phương pháp. Chốt 24/11, ghi trong Chương 5 |
 | Mục 7, 9: TV5 tự tính nhãn khởi phát | Nhãn khởi phát lấy từ `season_milestones.parquet` của TV3 (một định nghĩa chung cho cả nhóm). Chốt 24/11 |

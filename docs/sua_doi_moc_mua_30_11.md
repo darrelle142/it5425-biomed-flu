@@ -52,11 +52,48 @@ Kết quả chính là (a), chọn trước khi tính (b), (c). Có xét nghiệ
 
 **TV5 (số trên CI, chưa đưa vào Chương 5):** mô hình khởi phát AUC 0,833 (bản đầy đủ) và 0,658 (bản base), trước đây 0,820 và 0,672. Mô hình vượt ngưỡng 1 tuần AUC 0,993 [0,990–0,996]. Backtest như lúc công bố: 45 bang được báo trước tuần Cao đầu tiên, tầm báo trước trung vị 1 tuần.
 
-## 4. Việc tiếp theo của từng người (sau khi pull `main`)
+## 4. Việc tiếp theo của từng người (sau khi pull `main`; đã cập nhật ở mục 5)
 
 | Người | Việc |
 | --- | --- |
 | **TV1 (Hiếu)** | 1. Sau khi PR này gộp, chạy lại workflow `weekly_update` (steps `audit analysis merge`, tích upload) **trước lượt tự chạy sáng thứ Bảy**, để `season_insights.json` trên Hugging Face có bản sửa `season_progress`. Mốc mùa, kết quả TV4, TV5 không đổi (cùng dữ liệu, cùng code). Nếu để lịch tự chạy trước thì dữ liệu tuần mới sẽ vào kho, số liệu các chương sẽ lệch. 2. Nếu lượt chạy đó tạo tag mới (ví dụ `v2026-12-0x`), đổi tên tag trong mọi chương cho thống nhất (Chương 3, 4 đang ghi `v2026-11-30`). 3. `ke_hoach.md` mục 1b: ghi tag khóa thật thay cho `v2026-11-26`. 4. Đổi tag trong Chương 6, 7, phần tóm tắt; đối chiếu số ở mục "Trả lời các câu hỏi nghiên cứu" của Chương 7 với Chương 3–5; ghép lại quyển báo cáo |
-| **TV5 (Hoan)** | Tải dữ liệu tag `v2026-11-30` (`python scripts/download_data.py`, hoặc tải `business/` của tag), chạy `python pipelines/05_alert_model.py` để có `data/business/tv5_chapter_numbers.md` (file này sinh trên CI nhưng không được đẩy lên Hugging Face), rồi cập nhật Chương 5: AUC, KTC, DeLong, ROC, PR, backtest. Đoạn "Khởi phát" thay đổi nhiều nhất (0,820 → 0,833 bản đầy đủ). Không sửa số theo tag 24 hay 28 |
-| **TV6** | 1. Dashboard đọc tag `v2026-11-30`: `datasource.py` và `ui.py` còn ghi `v2026-11-26`. 2. `metrics.confirmed_by_week` có cùng lỗi như `season_progress` cũ: lấy tuần mới nhất của kho (21/11, chưa có ILI) nên tính "đã xác nhận đến tuần 5"; nên lấy tuần mới nhất có `ili_pct`. 3. `load_season_summary()` đã dùng được (ghi chú ở `datasource.py` dòng 269 không còn đúng). 4. Cập nhật Chương 6, nhất là câu chuyện mùa 2024-25 (dùng mốc khởi phát và tuần đỉnh), và slide |
+| **TV5 (Hoan)** | Tải dữ liệu tag `v2026-11-30-2` (`python scripts/download_data.py`, hoặc tải `business/` của tag), chạy `python pipelines/05_alert_model.py` để có `data/business/tv5_chapter_numbers.md` (file này sinh trên CI nhưng không được đẩy lên Hugging Face), rồi cập nhật Chương 5: AUC, KTC, DeLong, ROC, PR, backtest. Đoạn "Khởi phát" thay đổi nhiều nhất (0,820 → 0,833 bản đầy đủ). Không sửa số theo tag 24 hay 28 |
+| **TV6** | 1. Dashboard tự đọc bản mới nhất, không cần đổi tag trong code (xem mục 5). 2. `metrics.confirmed_by_week` có cùng lỗi như `season_progress` cũ: lấy tuần mới nhất của kho (21/11, chưa có ILI) nên tính "đã xác nhận đến tuần 5"; nên lấy tuần mới nhất có `ili_pct`. 3. `load_season_summary()` đã dùng được (ghi chú ở `datasource.py` dòng 269 không còn đúng). 4. Cập nhật Chương 6, nhất là câu chuyện mùa 2024-25 (dùng mốc khởi phát và tuần đỉnh), và slide |
 | **TV2 (Kiên), TV3 (Duy)** | Đọc lại các commit làm thay ở mục 2. Nếu không đồng ý điểm nào thì sửa trên nhánh của mình và báo nhóm |
+
+## 5. Cập nhật sau lượt chạy lại (30/11, tối)
+
+**Tag khóa cuối: `v2026-11-30-2`** ([run 46438469562](https://github.com/darrelle142/it5425-biomed-flu/actions/runs/46438469562), sau khi gộp PR #13). Mọi chương, slide và số trên dashboard khi thuyết trình lấy từ tag này.
+
+| Kiểm tra | Kết quả |
+| --- | --- |
+| Dữ liệu tuần (`fact_flu_week`) so với tag `v2026-11-28` và `v2026-11-30` | Trùng từng ô (44.982 dòng × 90 cột, 0 ô khác khi so theo giá trị) |
+| `season_milestones.parquet` so với `v2026-11-30` | Cùng sha1 |
+| `season_insights.json` | Đã có bản sửa `season_progress`: 22 bang khởi phát đến tuần 4, trung vị lịch sử 4, sớm thứ 2/10 |
+| Mô hình TV5 (`model_eval.json`, 332 chỉ số, so với tag 28) | 45 chỉ số đổi, **tất cả thuộc mô hình khởi phát**; mô hình vượt ngưỡng 1, 2 tuần không đổi chỉ số nào |
+
+**Không chỉnh lại mô hình.** Dữ liệu không đổi; chỉ nhãn khởi phát đổi theo định nghĩa đã chốt. Chỉnh mô hình sau khi đã thấy kết quả trên tập kiểm tra là chọn mô hình theo tập kiểm tra, sai phương pháp. TV5 chỉ cập nhật số và cách đọc kết quả.
+
+**Phần TV5, TV6 đang có trên `main` là bản cũ** (TV5 gộp 24/11, TV6 29/11, đều trên mốc cũ). Cần cập nhật:
+
+| Người | Chỗ | Cũ (tag 28) | Mới (tag `v2026-11-30-2`) |
+| --- | --- | --- | --- |
+| TV5 | Chương 5, mô hình khởi phát: AUC bản đầy đủ / base / nền hiện trạng | 0,820 / 0,672 / 0,872 | 0,833 / 0,607 / 0,845 (chạy lại DeLong; Hosmer-Lemeshow bản đầy đủ p < 0,001; tại ngưỡng train độ nhạy 0,71 → 0,56, độ đặc hiệu 0,76 → 0,90; n test 412 → 371) |
+| TV6 | Chương 6 và hình trang 1: số bang đã khởi phát tuần 21/11 | 27/51 | 22/51 |
+| TV6 | Chương 6: đoạn nói `load_season_summary()` còn đổi kiểu ngày | – | Bỏ (đã sửa trong PR #13) |
+| TV6 | `metrics.confirmed_by_week` | Tuần mới nhất của kho | Tuần mới nhất có `ili_pct` (như `season_progress` của TV3) |
+
+Dashboard mặc định đọc bản mới nhất trên Hugging Face nên tự có dữ liệu mới; chữ `v2026-11-26` trong `datasource.py`, `ui.py` chỉ là ví dụ trong ghi chú.
+
+**ILI toàn quốc (chốt 30/11).** Trung bình `ili_pct` các bang có trọng số theo dân số bang, giống wILI của CDC (tuần 14/11: nhóm 3,77%, CDC 3,80%). Dashboard đã tính như vậy; Chương 3 trước đây dùng tổng ca / tổng lượt khám (3,57%, giống ILI không trọng số của CDC) nên đã đổi theo (`seasonality/plots._national_ili_by_week`, hình `tv3_season_overlay`, `tv3_lag_acf_ili`; r bậc 1 0,965 → 0,967). Kết luận không đổi. Xem `ke_hoach.md` mục 10.
+
+### Chạy tay workflow `weekly_update`: điền ô steps thế nào
+
+| Mục đích | Ô `steps` | Tích `upload` | Chuyện gì xảy ra |
+| --- | --- | --- | --- |
+| Chạy lại phân tích trên **đúng dữ liệu đã khóa** (sau khi sửa code TV3–TV5) | `audit analysis merge` | Có | Không tải số mới; chạy 03, 04, 05 trên kho hiện có, ghép lại, kiểm tra chất lượng, đẩy lên, gắn tag mới |
+| Cập nhật hằng tuần (lượt tự chạy thứ Bảy, Chủ nhật làm việc này) | để trống | Có | Tải số mới từ Delphi, thời tiết, dựng lại toàn bộ kho rồi mới phân tích; **số liệu có thể đổi** |
+| Chạy thử, không đẩy | bất kỳ | Không | Không ghi gì lên Hugging Face |
+
+- `audit` bắt buộc có trong lượt có upload: `01_ingest.py` từ chối đẩy nếu lượt đó không chạy kiểm tra dữ liệu thô.
+- Để trống ô steps khi cần giữ dữ liệu đã khóa là **rủi ro**: nếu CDC vừa công bố tuần mới hoặc sửa số cũ, kho đổi và số trong báo cáo không còn khớp tag. Lượt ngày 30/11 để trống nhưng số không đổi chỉ vì Delphi chưa có tuần mới (ILINet mới nhất vẫn là 14/11). Mỗi lượt có upload tạo tag mới, tag cũ giữ nguyên, nên không mất gì; chỉ là phải đổi tên tag trong báo cáo và đối chiếu lại số.
