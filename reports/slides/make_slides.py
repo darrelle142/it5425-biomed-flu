@@ -250,22 +250,22 @@ def build(N: dict):
     rows = [("Thành viên", "Vai trò", "Công việc chính", "Đóng góp"),
             ("TV1 · Đặng Trung Hiếu", "Thu thập, tự động hóa, bảo toàn dữ liệu; điều phối",
              "9 nguồn dữ liệu; server tự động hằng tuần (GitHub Actions); sha256, tag phiên bản, sao lưu, khôi phục; "
-             "tích hợp TV2–TV5; duyệt PR; ghép báo cáo; Chương 0, 1, 2.1", "20%"),
+             "tích hợp TV2–TV5; duyệt PR; ghép báo cáo; Chương 0, 1, 2.1", "…%"),
             ("TV2 · Nguyễn Quang Kiên", "Kho dữ liệu, chất lượng",
              "clean/, business/ star schema, DuckDB OLAP; 28 quy tắc chất lượng 4 mức; kiểm tra trên dữ liệu chèn lỗi; "
-             "từ điển dữ liệu, lineage; Chương 2.2–2.4", "16%"),
+             "từ điển dữ liệu, lineage; Chương 2.2–2.4", "…%"),
             ("TV3 · Đào Duy Anh", "Mùa vụ, EDA, phân cụm",
              "Mức nền, khởi phát có điều kiện xét nghiệm, đỉnh, độ nặng; EDA; phân cụm bang; Kruskal-Wallis (RQ1–RQ3); "
-             "Chương 3", "16%"),
+             "Chương 3", "…%"),
             ("TV4 · Nguyễn Trọng Dũng", "Giả lập, yếu tố ảnh hưởng; quản lý tiến độ",
              "Bảng bằng chứng; tương quan trễ; kiểm chứng Shaman; Negative Binomial + LR test; giả lập kiểm tra phương "
-             "pháp; dữ liệu chèn lỗi; what-if (RQ4); Chương 4", "16%"),
+             "pháp; dữ liệu chèn lỗi; what-if (RQ4); Chương 4", "…%"),
             ("TV5 · Bùi Công Hoan", "Mô hình cảnh báo",
              "Logistic vượt ngưỡng 1–2 tuần và khởi phát; ROC/AUC, DeLong, calibration, Hosmer-Lemeshow; backtest như "
-             "lúc công bố (RQ5); Chương 5", "16%"),
+             "lúc công bố (RQ5); Chương 5", "…%"),
             ("TV6 · Đinh Bảo Long", "Dashboard, kể chuyện",
              "Dashboard Streamlit 5 trang + Phương pháp, tự cập nhật từ Hugging Face; câu chuyện 2024-25; Chương 6, "
-             "Kết luận; slide", "16%")]
+             "Kết luận; slide", "…%")]
     table(s, rows, M, Emu(1250000), W - 2 * M, Emu(4900000), [0.17, 0.19, 0.55, 0.09], size=12)
     footer(s, n)
     s.notes_slide.notes_text_frame.text = ("Yêu cầu môn học: slide đầu tiên ghi công việc và % đóng góp từng người. "

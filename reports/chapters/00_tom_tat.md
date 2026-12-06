@@ -25,11 +25,11 @@ Cúm mùa gây áp lực lớn lên bệnh viện mỗi mùa đông, nhưng số
 
 | Thành viên | Vai trò | Công việc chính | Đóng góp |
 | --- | --- | --- | --- |
-| TV1 · Đặng Trung Hiếu | Thu thập, tự động hóa, bảo toàn dữ liệu; điều phối | 9 nguồn dữ liệu; hai workflow tự động hằng tuần; kiểm tra toàn vẹn, tag phiên bản, sao lưu, khôi phục; tích hợp pipeline TV2–TV5; duyệt PR; ghép báo cáo; Chương 0, 1, 2.1 | 20% |
-| TV2 · Nguyễn Quang Kiên | Kho dữ liệu, chất lượng dữ liệu | `clean/`, `business/` star schema, DuckDB OLAP; 28 quy tắc chất lượng 4 mức; từ điển dữ liệu, lineage; Chương 2.2–2.4 | 16% |
-| TV3 · Đào Duy Anh | Mùa vụ, EDA, phân cụm | Mức nền, khởi phát có điều kiện xét nghiệm, đỉnh, độ nặng; EDA; phân cụm bang; kiểm định (RQ1–RQ3); Chương 3 | 16% |
-| TV4 · Nguyễn Trọng Dũng | Giả lập, yếu tố ảnh hưởng; quản lý tiến độ | Bảng bằng chứng, tương quan trễ, kiểm chứng Shaman, Negative Binomial, giả lập kiểm tra phương pháp, dữ liệu chèn lỗi, what-if (RQ4); Chương 4 | 16% |
-| TV5 · Bùi Công Hoan | Mô hình cảnh báo | Logistic, ROC/AUC, PR, calibration, DeLong, backtest đúng như lúc công bố (RQ5); Chương 5 | 16% |
-| TV6 · Đinh Bảo Long | Dashboard, storytelling | Streamlit 5 trang và trang Phương pháp; câu chuyện mùa 2024-25; slide; Chương 6, 7 | 16% |
+| TV1 · Đặng Trung Hiếu | Thu thập, tự động hóa, bảo toàn dữ liệu; điều phối | 9 nguồn dữ liệu; hai workflow tự động hằng tuần; kiểm tra toàn vẹn, tag phiên bản, sao lưu, khôi phục; tích hợp pipeline TV2–TV5; duyệt PR; ghép báo cáo; Chương 0, 1, 2.1 | …% |
+| TV2 · Nguyễn Quang Kiên | Kho dữ liệu, chất lượng dữ liệu | `clean/`, `business/` star schema, DuckDB OLAP; 28 quy tắc chất lượng 4 mức; từ điển dữ liệu, lineage; Chương 2.2–2.4 | …% |
+| TV3 · Đào Duy Anh | Mùa vụ, EDA, phân cụm | Mức nền, khởi phát có điều kiện xét nghiệm, đỉnh, độ nặng; EDA; phân cụm bang; kiểm định (RQ1–RQ3); Chương 3 | …% |
+| TV4 · Nguyễn Trọng Dũng | Giả lập, yếu tố ảnh hưởng; quản lý tiến độ | Bảng bằng chứng, tương quan trễ, kiểm chứng Shaman, Negative Binomial, giả lập kiểm tra phương pháp, dữ liệu chèn lỗi, what-if (RQ4); Chương 4 | …% |
+| TV5 · Bùi Công Hoan | Mô hình cảnh báo | Logistic, ROC/AUC, PR, calibration, DeLong, backtest đúng như lúc công bố (RQ5); Chương 5 | …% |
+| TV6 · Đinh Bảo Long | Dashboard, storytelling | Streamlit 5 trang và trang Phương pháp; câu chuyện mùa 2024-25; slide; Chương 6, 7 | …% |
 
 : Phân công công việc và mức đóng góp (tổng 100%)
