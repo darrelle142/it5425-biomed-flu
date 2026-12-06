@@ -1,14 +1,14 @@
-# Thong tin chung cua quyen bao cao (TV1 sua). Ten thanh vien: moi nguoi bao TV1 dien dong cua minh.
+# Thong tin chung cua quyen bao cao (TV1 sua). Ten va % dong gop nhom chot 01/12/2026 (xem Chuong 0, slide 1).
 title: "Hệ thống dashboard giám sát và cảnh báo sớm mùa cúm theo bang ở Mỹ"
 subtitle: "Báo cáo project môn Quản trị dữ liệu và trực quan hóa"
 author:
-  - "TV1: Đặng Trung Hiếu (thu thập, tự động hóa, bảo toàn dữ liệu)"
-  - "TV2: [Họ tên] (kho dữ liệu, chất lượng dữ liệu)"
-  - "TV3: [Họ tên] (mùa vụ, EDA, phân cụm)"
-  - "TV4: [Họ tên] (giả lập, yếu tố ảnh hưởng)"
-  - "TV5: [Họ tên] (mô hình cảnh báo, ROC)"
-  - "TV6: [Họ tên] (dashboard, storytelling)"
-date: "Hà Nội, 22/11/2026"
+  - "TV1: Đặng Trung Hiếu (thu thập, tự động hóa, bảo toàn dữ liệu; điều phối)"
+  - "TV2: Nguyễn Quang Kiên (kho dữ liệu, chất lượng dữ liệu)"
+  - "TV3: Đào Duy Anh (mùa vụ, EDA, phân cụm)"
+  - "TV4: Nguyễn Trọng Dũng (giả lập, yếu tố ảnh hưởng)"
+  - "TV5: Bùi Công Hoan (mô hình cảnh báo, ROC)"
+  - "TV6: Đinh Bảo Long (dashboard, storytelling)"
+date: "Hà Nội, 06/12/2026"
 lang: vi
 toc-title: "Mục lục"
 link-citations: true
