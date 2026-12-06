@@ -1,4 +1,4 @@
-"""Kiem tra bang mau cua dashboard voi nguoi mu mau (phan mo rong cua ke hoach v2 muc 9.3).
+"""Kiem tra bang mau cua dashboard voi nguoi mu mau.
 
 Gia lap 3 dang mu mau hoan toan (protanopia, deuteranopia, tritanopia) bang ma tran cua Machado, Oliveira & Fernandes
 (2009), ap len RGB tuyen tinh; do khoang cach mau giua cac nhom bang CIEDE2000 (Sharma et al. 2005). Khoang cach nho
@@ -32,7 +32,8 @@ VISIONS = ["Bình thường"] + list(MACHADO)
 
 PALETTES = {
     "Mức cảnh báo": {S.ALERT[k]["label"]: S.ALERT[k]["color"] for k in S.ALERT_ORDER} | {"Chưa có số liệu": S.NO_DATA_COLOR},
-    "Cụm bang": {"Cụm 1": S.CLUSTER[1]["color"], "Cụm 2": S.CLUSTER[2]["color"], "Chưa xếp": S.NO_DATA_COLOR},
+    "Cụm bang": {"Cụm đỉnh sớm": S.CLUSTER_COLOR["som"], "Cụm đỉnh muộn": S.CLUSTER_COLOR["muon"],
+                 "Chưa xếp": S.NO_DATA_COLOR},
     "Giai đoạn mùa": {S.PHASE[p]["label"]: S.PHASE[p]["color"] for p in S.PHASE_ORDER},
     "Mô hình (ROC)": {k: S.MODEL_COLOR[k] for k in ("full", "base", "nhsn", "hien_trang", "persistence")},
     "Mùa (biểu đồ vaccine)": {s: S.OKABE[k] for s, k in zip(("21-22", "22-23", "23-24", "24-25", "25-26"),

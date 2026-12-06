@@ -188,12 +188,10 @@ def _version_box(b: DS.Bundle):
         meta = b.meta or {}
         lines = [f"Số liệu đến tuần kết thúc **{S.date(b.last_week)}**",
                  f"Sơ bộ từ tuần {S.date(b.prelim_from)} (CDC còn sửa)" if b.prelim_from is not None else "",
-                 f"Kho TV2 dựng lúc {meta.get('built_at', '–').replace('T', ' ')}"]
+                 f"Kho dữ liệu dựng lúc {meta.get('built_at', '–').replace('T', ' ')}"]
         if v.mode == "hf":
             lines.append(f"Tự kiểm tra bản mới mỗi {VERSION_TTL // 60} phút")
         st.markdown("  \n".join(x for x in lines if x))
-        if v.mode == "hf" and v.revision == "main":
-            st.caption("Khóa đúng bản số liệu: đặt FLUWATCH_HF_REVISION hoặc secret HF_REVISION (vd. v2026-11-26).")
 
 
 def status_banner(b: DS.Bundle):
@@ -202,7 +200,7 @@ def status_banner(b: DS.Bundle):
     if v.mode == "local_fallback":
         st.warning(f"Không kết nối được Hugging Face, đang dùng bản trên máy. Lỗi: {v.error}")
     if b.source != "business":
-        st.warning("Hàm đọc chung của TV2 đang đọc data/samples/ (bản cũ), không phải kho data/business/.")
+        st.warning("Đang hiển thị dữ liệu mẫu (data/samples/, bản cũ), không phải kho dữ liệu chính.")
     if b.stubs:
         st.warning("Các file sau vẫn là bản stub (số liệu giả): " + ", ".join(b.stubs))
     if b.missing:
@@ -212,10 +210,9 @@ def status_banner(b: DS.Bundle):
 
 # ============================== Thanh phan trang ==============================
 
-def header(title: str, question: str, rq: str, c: Ctx):
+def header(title: str, question: str, c: Ctx):
     st.title(title)
-    st.markdown(f"<div class='fw-q'><span class='fw-tag'>{rq}</span>{html.escape(question)}</div>",
-                unsafe_allow_html=True)
+    st.markdown(f"<div class='fw-q'>{html.escape(question)}</div>", unsafe_allow_html=True)
     breadcrumb(c)
     status_banner(c.b)
 
@@ -239,7 +236,7 @@ def breadcrumb(c: Ctx):
 
 
 def conclusion(text: str, note: str | None = None):
-    """Tieu de bieu do = cau ket luan (ke hoach v2 muc 9.2)."""
+    """Tieu de bieu do = cau ket luan; `note`: y nghia chi so, cach doc bieu do (khong ghi nguon o day)."""
     st.markdown(f"<div class='fw-concl'>{html.escape(text)}</div>", unsafe_allow_html=True)
     if note:
         st.caption(note)
@@ -269,8 +266,8 @@ def source_note(text: str):
 
 
 def need(obj, what: str) -> bool:
-    """False va hien thong bao neu file ket qua chua co."""
+    """False va hien thong bao neu bang ket qua chua co. `what`: ten nghiep vu cua so lieu (khong phai ten file)."""
     ok = obj is not None and not (isinstance(obj, (pd.DataFrame, dict)) and len(obj) == 0)
     if not ok:
-        st.info(f"Chưa có {what} trên Hugging Face: phần này tạm ẩn.")
+        st.info(f"Chưa có số liệu {what}: phần này tạm ẩn.")
     return ok

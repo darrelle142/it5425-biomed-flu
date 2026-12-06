@@ -267,7 +267,8 @@ def evidence_sentence(fr: pd.DataFrame) -> str:
                      + (" (tuần lễ ít lượt khám bệnh khác nên ILI% tăng)" if "nghỉ lễ" in opposite else ""))
     if unclear:
         parts.append("chưa đủ bằng chứng ở " + ", ".join(unclear))
-    return "So với nghiên cứu đã công bố, kết quả của nhóm " + "; ".join(parts) if parts else "Bảng bằng chứng (TV4)"
+    return ("So với nghiên cứu đã công bố, kết quả trên số liệu Mỹ " + "; ".join(parts) if parts
+            else "Đối chiếu với nghiên cứu đã công bố")
 
 
 def latest_onset_prob(forecast: pd.DataFrame | None) -> pd.DataFrame:
@@ -354,8 +355,12 @@ def onset_progress(milestones: pd.DataFrame | None, states: list[str], season: s
 
 
 def confirmed_by_week(fw: pd.DataFrame, season: str) -> int:
-    """Tuan trong mua da xac nhan duoc khoi phat: can 3 tuan lien tiep nen = tuan moi nhat - 2 (nhu TV3)."""
-    sw = pd.to_numeric(fw.loc[fw["season"] == season, "season_week"], errors="coerce").max()
+    """Tuan trong mua da xac nhan duoc khoi phat: moc khoi phat tinh tu ILI va can 3 tuan lien tiep tren muc nen, nen
+    = tuan moi nhat CO ILI - 2 (ILINet cong bo cham hon NHSN mot tuan)."""
+    s = fw[fw["season"] == season]
+    if "ili_pct" in s:
+        s = s[s["ili_pct"].notna()]
+    sw = pd.to_numeric(s["season_week"], errors="coerce").max()
     return int(sw) - 2 if pd.notna(sw) else 0
 
 
@@ -367,6 +372,39 @@ def cluster_peaks(milestones: pd.DataFrame | None, cluster: pd.DataFrame | None,
     per_state = m.groupby("state")["peak_week"].median()
     cl = cluster.set_index("state")["cluster_id"]
     return per_state.groupby(cl.reindex(per_state.index)).median()
+
+
+CLUSTER_PALETTE = ["orange", "blue", "green", "purple", "sky"]    # Okabe-Ito, theo thu tu len dinh
+
+
+def cluster_info(cluster: pd.DataFrame | None, milestones: pd.DataFrame | None, dim_state: pd.DataFrame,
+                 current: str) -> pd.DataFrame:
+    """Moi cum mot dong, xep theo tuan dinh dien hinh (som truoc): so bang, tuan dinh, vi do trung binh, nhan va mau.
+    Nhan tinh tu so lieu (thu tu cum co the doi khi phan cum lai)."""
+    if cluster is None or cluster.empty:
+        return pd.DataFrame()
+    pk = cluster_peaks(milestones, cluster, current)
+    lat = dim_state.set_index("state")["lat"].astype(float)
+    g = cluster.dropna(subset=["cluster_id"]).assign(cluster_id=lambda x: x["cluster_id"].astype(int))
+    out = g.groupby("cluster_id").agg(n=("state", "nunique"), lat=("state", lambda s: lat.reindex(s).mean()))
+    out["peak"] = [pk.get(k, np.nan) for k in out.index]
+    out = out.sort_values(["peak", "lat"], na_position="last")
+    out["color"] = [S.OKABE[CLUSTER_PALETTE[i % len(CLUSTER_PALETTE)]] for i in range(len(out))]
+    out["label"] = [f"Cụm {k} · đỉnh khoảng tuần {S.num(p, 0)}" if pd.notna(p) else f"Cụm {k}"
+                    for k, p in zip(out.index, out["peak"])]
+    return out
+
+
+def ili_vs_baseline(fw: pd.DataFrame, milestones: pd.DataFrame | None, season: str) -> pd.DataFrame:
+    """Moi bang: tin hieu / muc nen o tuan moi nhat co tin hieu (ILI; NSSP voi bang thieu ILI) va tuan khoi phat cua
+    mua (NaN = chua khoi phat). Day la chi bao khoi phat dung tren dashboard: >= 1 la tren muc nen, khoi phat khi
+    tren muc nen 3 tuan lien tiep."""
+    hv = heat_values(fw, milestones, season, "ratio")
+    if hv.empty:
+        return pd.DataFrame(columns=["state", "week", "ratio", "onset_week"])
+    last = hv.sort_values("week").groupby("state").tail(1)[["state", "week", "value"]].rename(columns={"value": "ratio"})
+    m = milestones[milestones["season"] == season][["state", "onset_week"]]
+    return plain(last.merge(m, on="state", how="left").reset_index(drop=True))
 
 
 def season_week_date(season: str, season_week) -> pd.Timestamp | None:
@@ -402,7 +440,8 @@ def heat_values(fw: pd.DataFrame, milestones: pd.DataFrame | None, season: str, 
             return pd.DataFrame()
         m = milestones[milestones["season"] == season][["state", "baseline", "source"]]
         d = d.merge(m, on="state", how="left")
-        sig = np.where(d["source"] == "nssp", d["ed_pct_flu"], d["ili_pct"])
+        is_nssp = d["source"].eq("nssp").fillna(False).astype(bool).to_numpy()    # bang khong co moc: source = NA
+        sig = np.where(is_nssp, d["ed_pct_flu"], d["ili_pct"])
         d["value"] = pd.to_numeric(pd.Series(sig, index=d.index), errors="coerce") / d["baseline"]
     return plain(d.dropna(subset=["value"]))
 

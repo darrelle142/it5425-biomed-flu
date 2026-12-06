@@ -1,7 +1,7 @@
-"""Trang 1 - Tinh hinh hien tai (RQ1): tuan nay the nao, mua cum dang o giai doan nao?
+"""Trang 1 - Tinh hinh hien tai: tuan nay the nao, mua cum dang o giai doan nao?
 
-The KPI (ty le /100k, % so tuan truoc, so cung ky mua truoc), nhan giai doan mua (TV3), den canh bao (mau + bieu
-tuong + chu), tile map 51 bang theo muc canh bao; dien bien mua nay so voi mua truoc.
+The KPI (ty le /100k, % so tuan truoc, so cung ky mua truoc), giai doan mua, den canh bao (mau + bieu tuong + chu),
+tile map 51 bang theo muc canh bao; dien bien mua nay so voi mua truoc.
 """
 import altair as alt
 import numpy as np
@@ -15,7 +15,7 @@ from fluwatch.dashboard import ui
 
 c = ui.ctx()
 b = c.b
-ui.header("Tình hình hiện tại", "Tuần này thế nào, mùa cúm đang ở giai đoạn nào?", "RQ1", c)
+ui.header("Tình hình hiện tại", "Tuần này thế nào, mùa cúm đang ở giai đoạn nào?", c)
 
 r = c.series()
 k_rate, k_ili, k_ed = (M.kpi(r, col) for col in ("rate_flu", "ili_pct", "ed_pct_flu"))
@@ -89,7 +89,8 @@ k4.metric(f"Cấp cứu · {S.date_short(k_ed.week)}", f"{S.num(k_ed.value, 2)}%
           help="NSSP: % lượt khám cấp cứu được chẩn đoán cúm, thay đổi so với tuần trước (điểm %).")
 if c.scope.kind == "state":
     k5.metric("Giai đoạn mùa", S.PHASE.get(ph.iloc[0], {}).get("label", "–") if len(ph) else "–", border=True,
-              help="TV3: Chưa bắt đầu / Đang lên / Đỉnh / Đang giảm, theo mốc khởi phát có điều kiện xét nghiệm.")
+              help="Chưa bắt đầu / Đang lên / Đỉnh / Đang giảm. Khởi phát: 3 tuần liên tiếp ILI ≥ mức nền, "
+                   "kèm xét nghiệm dương tính cúm ≥ 2%.")
 else:
     k5.metric("Bang mức Cao", f"{n_cao}/{n}", border=True,
               help="Số bang ở mức Cao hoặc Rất cao của CDC (tỷ lệ nhập viện so với ngưỡng riêng từng bang).")
@@ -101,13 +102,12 @@ with left:
     pre_txt = " (sơ bộ)" if bool(S.as_bool(lv["is_preliminary"]).any()) else ""
     ui.conclusion(f"Tuần {S.date_short(week)}{pre_txt}: {int((lv['alert'] == 'cao').sum())} bang mức Cao, "
                   f"{int((lv['alert'] == 'trung_binh').sum())} bang Trung bình, {int((lv['alert'] == 'thap').sum())} bang Thấp",
-                  "Mỗi bang một ô bằng nhau (tile map) để bang rộng không bị nhìn nặng hơn. Viền nét đứt = số liệu sơ bộ. "
-                  "Chọn vùng, bang ở thanh bên để xem chi tiết (bang ngoài phạm vi được làm mờ).")
+                  "Mức theo tỷ lệ nhập viện vì cúm so với ngưỡng riêng từng bang của CDC (Thấp = rất thấp/thấp, "
+                  "Cao = cao/rất cao). Viền nét đứt: số liệu sơ bộ; ô mờ: ngoài phạm vi đang chọn.")
     d = lv.copy()
     d["alert_lbl"] = d["alert"].map(lambda a: S.alert_badge(a))
     d["sub"] = d["alert"].map(lambda a: S.alert_badge(a, short=True))
     d["prelim"] = d["is_preliminary"]
-    d["dark"] = d["alert"].isin(["cao", "trung_binh"])
     d["name"] = d["state"].map(c.names)
     d["level_lbl"] = d["cdc_level"].map(lambda v: S.CDC_LEVEL_LABEL.get(int(v), "–") if pd.notna(v) else "–")
     t = C.tile_frame(d, in_scope=c.states)
@@ -116,7 +116,7 @@ with left:
     tip = [alt.Tooltip("name:N", title="Bang"), alt.Tooltip("alert_lbl:N", title="Mức cảnh báo"),
            alt.Tooltip("level_lbl:N", title="Mức CDC"), alt.Tooltip("rate_flu:Q", title="Nhập viện /100k", format=".2f"),
            alt.Tooltip("wow_pct:Q", title="% so với tuần trước", format="+.0f")]
-    ui.show(C.tile_map(t, C.alert_color(), tip, sub="sub", text_dark="dark"), stretch=False)
+    ui.show(C.tile_map(t, C.alert_fill(), tip, sub="sub"), stretch=False)
 
 # ---- den canh bao, giai doan mua
 with right:
@@ -126,11 +126,11 @@ with right:
         tw = S.date_short(fc1["target_week"].iloc[0])
         if c.scope.kind == "state" and len(f_sc):
             row = f_sc.iloc[0]
-            ui.light(row["alert_level"], f"Dự báo tuần {tw} (TV5)",
+            ui.light(row["alert_level"], f"Dự báo tuần {tw}",
                      f"xác suất vượt mức Cao {S.num(row['prob_exceed'] * 100, 0)}%")
         elif len(f_sc):
             exp_n = f_sc["prob_exceed"].sum()
-            ui.light(pop_median_alert(f_sc["alert_level"]), f"Dự báo tuần {tw} (TV5)",
+            ui.light(pop_median_alert(f_sc["alert_level"]), f"Dự báo tuần {tw}",
                      f"{int((f_sc['alert_level'] == 'cao').sum())}/{len(f_sc)} bang dự báo mức Cao; "
                      f"kỳ vọng khoảng {S.num(exp_n, 0)} bang vượt ngưỡng")
     if c.scope.kind == "state":
@@ -150,7 +150,6 @@ with right:
         cnts = cnts.reset_index(name="n")
         ui.conclusion(f"Giai đoạn mùa: {n_started}/{n} bang đã khởi phát")
         ui.show(C.phase_bar(cnts))
-    ui.source_note("NHSN (nhập viện) qua Delphi; mức CDC từ ngưỡng của CDC; giai đoạn mùa: TV3; dự báo: TV5.")
 
 # ---- dien bien mua nay so voi mua truoc
 st.divider()
@@ -172,8 +171,11 @@ elif pd.notna(ratio):
 else:
     comp = "chưa có số cùng kỳ mùa trước"
 ui.conclusion(f"{trend}; tuần này {comp}",
-              "Đường xanh: mùa hiện tại; xám: mùa trước. Nét đứt: số liệu sơ bộ. Vạch đỏ cam: ngưỡng mức Cao của CDC.")
+              "Số ca nhập viện vì cúm mới trong tuần trên 100.000 dân, theo tuần trong mùa (tuần 1 = đầu tháng 10). "
+              "Vạch đứt đỏ cam: ngưỡng mức Cao của CDC.")
 curves = r[r["season"].isin([prev, cur])].dropna(subset=["rate_flu"])
 thr = b.high_threshold(c.jurisdiction) if c.jurisdiction else None
 ui.show(C.trend_lines(curves, "rate_flu", "Nhập viện vì cúm / 100.000 dân", palette={prev: "#9A9A9A", cur: S.OKABE["blue"]},
                       threshold=thr, nd=2))
+ui.source_note("nhập viện NHSN, ILI ILINet, cấp cứu NSSP, xét nghiệm FluView (CDC, qua Delphi Epidata); ngưỡng mức "
+               "nhập viện của CDC. Giai đoạn mùa và dự báo tính từ các nguồn trên.")

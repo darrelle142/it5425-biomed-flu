@@ -117,8 +117,20 @@ def local_only() -> bool:
     return os.environ.get("FLUWATCH_DASHBOARD_LOCAL", "").strip().lower() in ("1", "true", "yes")
 
 
+def _tags_of(api, sha: str, revision: str, newest: int = 3) -> tuple:
+    """Tag tro den commit `sha`. target_commit trong list_repo_refs la ma doi tuong tag (tag co chu thich), khong
+    phai commit, nen phai phan giai tung tag; chi xet `newest` tag moi nhat (ten theo ngay) cho nhe, cong them chinh
+    `revision` neu no la tag."""
+    names = sorted((t.name for t in api.list_repo_refs(REPO, repo_type="dataset").tags), reverse=True)
+    found = {revision} if revision in names else set()
+    for n in names[:newest]:
+        if n not in found and api.dataset_info(REPO, revision=n).sha == sha:
+            found.add(n)
+    return tuple(sorted(found))
+
+
 def resolve_version(revision: str | None = None) -> Version:
-    """Hoi Hugging Face commit hien tai cua `revision` (mot lan goi API, khong tai file)."""
+    """Hoi Hugging Face commit hien tai cua `revision` (vai lan goi API, khong tai file)."""
     revision = revision or configured_revision()
     if local_only():
         return Version(mode="local", revision="local", sha=_local_sha())
@@ -128,8 +140,7 @@ def resolve_version(revision: str | None = None) -> Version:
         info = api.dataset_info(REPO, revision=revision)
         tags = ()
         try:
-            refs = api.list_repo_refs(REPO, repo_type="dataset")
-            tags = tuple(sorted(t.name for t in refs.tags if t.target_commit == info.sha))
+            tags = _tags_of(api, info.sha, revision)
         except Exception as e:  # tag chi de hien thi
             log.info("Khong doc duoc danh sach tag: %s", e)
         lm = info.last_modified.isoformat() if getattr(info, "last_modified", None) else None
@@ -266,8 +277,7 @@ def load_bundle(version: Version) -> Bundle:
         rd = lambda name, kind: _read(BUSINESS / name, kind, missing)  # noqa: E731
         b.meta = rd("_business_meta.json", "json") or {}
         b.dim_source = rd("dim_source.parquet", "parquet")
-        # Doc thang, khong qua load_season_summary(): ham do (load.py) van doi onset_week/peak_week sang kieu ngay,
-        # trong khi tu 24/11 hai cot nay la so tuan trong mua (ke_hoach.md muc 10).
+        # Doc thang file: chi can vai cot (flu_vax_pct), _norm chuan hoa kieu nhu cac bang khac.
         b.season_summary = _norm(rd("fact_season_summary.parquet", "parquet"))
         b.milestones = _norm(rd("season_milestones.parquet", "parquet"), ("onset_date", "peak_date"))
         b.phase = _norm(rd("season_phase.parquet", "parquet"))

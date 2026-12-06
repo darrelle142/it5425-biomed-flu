@@ -1,8 +1,8 @@
-"""Trang 5 - Canh bao va doi ung (RQ5): sap toi can chuan bi gi?
+"""Trang 5 - Canh bao va doi ung: sap toi can chuan bi gi?
 
-Xac suat vuot muc Cao 1-2 tuan toi (mo hinh van hanh cua TV5, chi lay split == 'live'; hien tuan dich target_week),
-xac suat khoi phat 2 tuan toi, bang hanh dong theo muc canh bao, what-if do phu vaccine (TV4, gia lap, net dut).
-Du bao dang quat pred_1w..4w la phan mo rong chua lam (ke_hoach.md muc 2).
+Xac suat vuot muc Cao 1-2 tuan toi (mo hinh van hanh, chi lay split == 'live'; hien tuan dich target_week); chi bao
+khoi phat la ILI / muc nen (mo hinh logistic khoi phat khong hon chi bao nay); bang hanh dong theo muc canh bao; lich
+su du bao trong mua; what-if do phu vaccine (gia lap, net dut).
 """
 import altair as alt
 import numpy as np
@@ -16,17 +16,25 @@ from fluwatch.dashboard import ui
 
 c = ui.ctx()
 b = c.b
-ui.header("Cảnh báo và đối ứng", "1–2 tuần tới có vượt ngưỡng báo động không, và cần chuẩn bị gì?", "RQ5", c)
+ui.header("Cảnh báo và đối ứng", "1–2 tuần tới có vượt ngưỡng báo động không, và cần chuẩn bị gì?", c)
 names = c.names
 
 fc = M.live_forecast(b.forecast)
-if not ui.need(fc, "alert_forecast.parquet (TV5, dòng split = live)"):
+if not ui.need(fc, "dự báo vận hành"):
     st.stop()
-thr = M.infer_thresholds(b.forecast)
-fc["thr"] = [thr.get((str(m), int(h))) for m, h in zip(fc["model"], fc["horizon"])]
+if "threshold" in fc and fc["threshold"].notna().any():          # nguong luu san trong file du bao (neu co)
+    fc["thr"] = pd.to_numeric(fc["threshold"], errors="coerce")
+    fc["thr_approx"] = False
+else:                                                               # file cu: suy nguong tu chinh cac muc canh bao
+    thr = M.infer_thresholds(b.forecast)
+    fc["thr"] = [thr.get((str(m), int(h))) for m, h in zip(fc["model"], fc["horizon"])]
+    fc["thr_approx"] = True
+THR_T = "Ngưỡng Cao" + (" (≈, suy từ mức cảnh báo)" if fc["thr_approx"].any() else "")
 issue = pd.Timestamp(fc["week"].max())
-onset = M.latest_onset_prob(b.forecast)
 fc_sc = fc[fc["state"].isin(c.states)]
+iv = M.ili_vs_baseline(b.fw, b.milestones, b.current_season).set_index("state") if b.milestones is not None \
+    else pd.DataFrame(columns=["week", "ratio", "onset_week"])
+iv_sc = iv[iv.index.isin(c.states)]
 
 # ---- cau ket luan dau trang
 t1, t2 = issue + pd.Timedelta(weeks=1), issue + pd.Timedelta(weeks=2)
@@ -45,28 +53,60 @@ else:
             f"(tuần {S.date_short(t1)}: {int((g1['alert_level'] == 'cao').sum())}); kỳ vọng khoảng "
             f"{S.num(g2['prob_exceed'].sum(), 0)} bang thực sự vượt mức Cao")
 st.subheader(head)
-st.caption(f"Dự báo phát hành tuần {S.date(issue)} (số liệu sơ bộ đến tuần này), mô hình vận hành của TV5 học mọi mùa "
-           f"đã kết thúc (đến {fc['trained_through'].dropna().iloc[0] if fc['trained_through'].notna().any() else '–'}). "
-           "Mức Cao khi xác suất ≥ ngưỡng Youden của mô hình (vài %, vì tuần vượt ngưỡng hiếm), Trung bình khi ≥ nửa ngưỡng: "
-           "ngưỡng chọn để bắt được khoảng 95% tuần vượt ngưỡng, chấp nhận báo động giả.")
+trained = fc["trained_through"].dropna().iloc[0] if fc["trained_through"].notna().any() else "–"
+st.caption(f"Dự báo phát hành tuần {S.date(issue)} (số liệu sơ bộ đến tuần này), mô hình học từ các mùa đã kết thúc "
+           f"(đến {trained}). Xác suất vượt mức Cao: khả năng tỷ lệ nhập viện vì cúm của bang vượt ngưỡng mức Cao của "
+           "CDC ở tuần đích. Mức cảnh báo Cao khi xác suất ≥ ngưỡng của mô hình (ngưỡng Youden, ưu tiên không bỏ sót "
+           "nên chấp nhận báo động giả), Trung bình khi ≥ nửa ngưỡng; đây là mức của mô hình, không phải mức CDC.")
 
 hc, _ = st.columns([1, 2])
 with hc:
     h = st.segmented_control("Tầm dự báo", [1, 2], default=2, key="cb_h",
                              format_func=lambda k: f"{k} tuần tới (tuần {S.date_short(issue + pd.Timedelta(weeks=k))})") or 2
+tw = issue + pd.Timedelta(weeks=h)
+f_h = fc[fc["horizon"] == h].copy()
+fh_sc = fc_sc[fc_sc["horizon"] == h]
+not_on = iv_sc[iv_sc["onset_week"].isna()]
+soon = not_on[not_on["ratio"] >= 1]
+iv_week = S.date_short(iv_sc["week"].max()) if len(iv_sc) else "–"
+ON_HELP = ("Khởi phát: tuần đầu của 3 tuần liên tiếp ILI ≥ mức nền, kèm xét nghiệm dương tính cúm ≥ 2%. "
+           "Theo dõi ILI so với mức nền là chỉ báo khởi phát dùng trên dashboard.")
+
+# ---- the KPI
+k1, k2, k3, k4 = st.columns(4)
+if c.scope.kind == "state":
+    lv_h = fh_sc["alert_level"].iloc[0] if len(fh_sc) else None
+    k1.metric(f"Mức dự báo · tuần {S.date_short(tw)}", S.alert_badge(lv_h), border=True,
+              help="Mức của mô hình: Cao khi xác suất ≥ ngưỡng, Trung bình khi ≥ nửa ngưỡng.")
+    k2.metric("Xác suất vượt mức Cao", f"{S.num(fh_sc['prob_exceed'].iloc[0] * 100, 0)}%" if len(fh_sc) else "–",
+              border=True, help="Khả năng tỷ lệ nhập viện vì cúm vượt ngưỡng mức Cao của CDC ở tuần đích.")
+    row = iv_sc.iloc[0] if len(iv_sc) else None
+    k3.metric(f"ILI / mức nền · {iv_week}", f"{S.num(row['ratio'], 2)}×" if row is not None else "–", border=True,
+              help="ILI tuần gần nhất chia mức nền của bang (≥ 1: trên mức nền; bang thiếu ILINet dùng cấp cứu NSSP).")
+    k4.metric("Khởi phát mùa này", f"tuần {int(row['onset_week'])}" if row is not None and pd.notna(row["onset_week"])
+              else "Chưa", border=True, help=ON_HELP)
+else:
+    n = len(fh_sc)
+    k1.metric(f"Dự báo mức Cao · {S.date_short(tw)}", f"{int((fh_sc['alert_level'] == 'cao').sum())}/{n}",
+              border=True, help="Mức của mô hình: Cao khi xác suất vượt mức Cao ≥ ngưỡng của mô hình.")
+    k2.metric("Kỳ vọng số bang vượt mức Cao", f"≈ {S.num(fh_sc['prob_exceed'].sum(), 0)}", border=True,
+              help="Tổng xác suất của các bang: số bang dự kiến thực sự vượt ngưỡng mức Cao của CDC ở tuần đích.")
+    k3.metric("Bang đã khởi phát", f"{int(iv_sc['onset_week'].notna().sum())}/{len(iv_sc)}", border=True, help=ON_HELP)
+    k4.metric(f"Sắp khởi phát · ILI {iv_week}", f"{len(soon)} bang", border=True,
+              help="Bang chưa khởi phát nhưng ILI tuần gần nhất đã ≥ mức nền: sẽ khởi phát nếu duy trì 3 tuần liên tiếp "
+                   "(kèm xét nghiệm dương tính ≥ 2%).")
+
 left, right = st.columns([1.25, 1])
 
 # ---- tile map muc canh bao du bao
 with left:
-    f_h = fc[fc["horizon"] == h].copy()
-    tw = issue + pd.Timedelta(weeks=h)
     ui.conclusion(f"Dự báo cho tuần {S.date(tw)}: {int((f_h['alert_level'] == 'cao').sum())} bang mức Cao, "
                   f"{int((f_h['alert_level'] == 'trung_binh').sum())} bang Trung bình, "
                   f"{int((f_h['alert_level'] == 'thap').sum())} bang Thấp",
                   "Số trong ô: xác suất vượt mức Cao. Viền nét đứt: dự báo dựa trên số liệu sơ bộ.")
     f_h["alert_lbl"] = f_h["alert_level"].map(lambda a: S.alert_badge(a))
-    f_h["sub"] = f_h["prob_exceed"].map(lambda p: f"{S.num(p * 100, 0)}%")
-    f_h["dark"] = f_h["alert_level"].isin(["cao", "trung_binh"])
+    f_h["sub"] = [f"{S.alert_badge(a, short=True)} {S.num(p * 100, 0)}%" for a, p in zip(f_h["alert_level"],
+                                                                                      f_h["prob_exceed"])]
     f_h["prelim"] = f_h["is_preliminary"]
     f_h["name"] = f_h["state"].map(names)
     t = C.tile_frame(f_h, in_scope=c.states)
@@ -74,45 +114,47 @@ with left:
     t["sub"] = t["sub"].fillna("–")
     tip = [alt.Tooltip("name:N", title="Bang"), alt.Tooltip("alert_lbl:N", title="Mức dự báo"),
            alt.Tooltip("prob_exceed:Q", title="Xác suất vượt mức Cao", format=".1%"),
-           alt.Tooltip("thr:Q", title="Ngưỡng Cao (≈)", format=".1%"), alt.Tooltip("model:N", title="Mô hình")]
-    ui.show(C.tile_map(t, C.alert_color(title="Mức cảnh báo dự báo"), tip, sub="sub", text_dark="dark"), stretch=False)
+           alt.Tooltip("thr:Q", title=THR_T, format=".1%"), alt.Tooltip("model:N", title="Mô hình")]
+    ui.show(C.tile_map(t, C.alert_fill(title="Mức cảnh báo dự báo"), tip, sub="sub"), stretch=False)
 
-# ---- chi tiet: mot bang (thanh xac suat) hoac nhieu bang (bang xep hang)
+# ---- chi tiet: mot bang (thanh xac suat) hoac cac bang xac suat cao nhat
 with right:
     if c.scope.kind == "state":
-        d = fc_sc.copy()
-        if len(d):
-            ui.conclusion("Xác suất vượt mức Cao so với ngưỡng cảnh báo")
-            ui.show(C.prob_bars(d))
-            st.caption(f"Mô hình dùng: {', '.join(S.MODEL_LABEL.get(m, m) for m in d['model'].unique())} "
+        if len(fc_sc):
+            ui.conclusion("Xác suất vượt mức Cao so với ngưỡng cảnh báo",
+                          "Vạch: ngưỡng mức Cao của mô hình; cột vượt vạch là mức Cao.")
+            ui.show(C.prob_bars(fc_sc.copy()))
+            st.caption(f"Mô hình: {', '.join(S.MODEL_LABEL.get(m, m) for m in fc_sc['model'].unique())} "
                        "(bản đủ biến nhất có số liệu tuần này; tuần chưa có ILI thì dùng bản chỉ nhập viện).")
-        o = onset[onset["state"] == c.scope.state]
-        if len(o):
-            st.metric(f"Xác suất khởi phát trong 2 tuần tới (phát hành {S.date_short(o['week'].iloc[0])})",
-                      f"{S.num(o['prob_onset'].iloc[0] * 100, 0)}%", border=True,
-                      help="Mô hình khởi phát của TV5; chỉ tính cho bang chưa khởi phát (cần ILI nên trễ 1 tuần).")
-        else:
-            st.caption("Xác suất khởi phát: không áp dụng (bang đã khởi phát) hoặc chưa có ILI tuần này.")
     else:
+        top = fh_sc.copy()
+        top["lbl"] = [f"{S.alert_badge(a, short=True)} {s.upper()} · {names[s]}" for s, a in
+                      zip(top["state"], top["alert_level"])]
+        nshow = min(12, len(top))
+        ui.conclusion(f"{nshow} bang có xác suất vượt mức Cao cao nhất, tuần {S.date_short(tw)}",
+                      "○ Thấp · ◐ Trung bình · ● Cao (mức dự báo của mô hình).")
+        ui.show(C.top_prob_bars(top, nshow))
+
+if c.scope.kind != "state":
+    with st.expander("Bảng đầy đủ: xác suất vượt mức Cao và ILI so với mức nền của từng bang"):
         w = fc_sc.pivot_table(index="state", columns="horizon", values="prob_exceed")
-        lv = fc_sc[fc_sc["horizon"] == h].set_index("state")["alert_level"]
-        tab = pd.DataFrame({"Bang": [f"{S.alert_badge(lv.get(s), short=True)} {s.upper()} · {names[s]}" for s in w.index],
-                            "P 1 tuần": w.get(1, pd.Series(index=w.index, dtype=float)).to_numpy() * 100,
-                            "P 2 tuần": w.get(2, pd.Series(index=w.index, dtype=float)).to_numpy() * 100})
-        on = onset.set_index("state")["prob_onset"] if len(onset) else pd.Series(dtype=float)
-        tab["P khởi phát 2 tuần"] = [on.get(s, np.nan) * 100 for s in w.index]
+        lvh = fh_sc.set_index("state")["alert_level"]
+        tab = pd.DataFrame({
+            "Bang": [f"{S.alert_badge(lvh.get(s), short=True)} {s.upper()} · {names[s]}" for s in w.index],
+            "P 1 tuần": w.get(1, pd.Series(index=w.index, dtype=float)).to_numpy() * 100,
+            "P 2 tuần": w.get(2, pd.Series(index=w.index, dtype=float)).to_numpy() * 100,
+            "ILI / mức nền": [iv["ratio"].get(s, np.nan) for s in w.index],
+            "Khởi phát": [f"tuần {int(iv['onset_week'][s])}" if s in iv.index and pd.notna(iv["onset_week"][s])
+                          else "chưa" for s in w.index]})
         tab = tab.sort_values(f"P {h} tuần", ascending=False)
-        ui.conclusion(f"Xếp hạng theo xác suất vượt mức Cao {h} tuần tới")
         st.dataframe(tab, hide_index=True, use_container_width=True, height=420, column_config={
             "Bang": st.column_config.TextColumn("Mức · bang", width="medium",
-                                                help="○ Thấp, ◐ Trung bình, ● Cao (tầm đang chọn)"),
-            "P 1 tuần": st.column_config.ProgressColumn("Vượt Cao · 1 tuần", format="%.0f%%", min_value=0, max_value=100,
-                                                         width="small"),
-            "P 2 tuần": st.column_config.ProgressColumn("Vượt Cao · 2 tuần", format="%.0f%%", min_value=0, max_value=100,
-                                                         width="small"),
-            "P khởi phát 2 tuần": st.column_config.ProgressColumn(
-                "Khởi phát · 2 tuần", format="%.0f%%", min_value=0, max_value=100, width="small",
-                help="Chỉ cho bang chưa khởi phát; trống = đã khởi phát hoặc chưa có ILI.")})
+                                                help=f"○ Thấp, ◐ Trung bình, ● Cao ({h} tuần tới)"),
+            "P 1 tuần": st.column_config.ProgressColumn("Vượt Cao · 1 tuần", format="%.0f%%", min_value=0, max_value=100),
+            "P 2 tuần": st.column_config.ProgressColumn("Vượt Cao · 2 tuần", format="%.0f%%", min_value=0, max_value=100),
+            "ILI / mức nền": st.column_config.NumberColumn(f"ILI / mức nền · {iv_week}", format="%.2f×",
+                                                           help="≥ 1: ILI trên mức nền của bang"),
+            "Khởi phát": st.column_config.TextColumn("Khởi phát mùa này", help=ON_HELP)})
 
 # ---- bang hanh dong theo muc canh bao
 st.divider()
@@ -131,15 +173,14 @@ ACTIONS = {
             "Theo dõi hằng ngày; phối hợp với bang lân cận trong vùng HHS"],
 }
 if c.scope.kind == "state":
-    lv_now = fc_sc[fc_sc["horizon"] == h]["alert_level"]
-    focus = lv_now.iloc[0] if len(lv_now) else None
+    focus = fh_sc["alert_level"].iloc[0] if len(fh_sc) else None
 else:
-    lvh = fc_sc[fc_sc["horizon"] == h]["alert_level"].value_counts()
+    lvh = fh_sc["alert_level"].value_counts()
     focus = next((k for k in ("cao", "trung_binh", "thap") if lvh.get(k, 0) > 0), None)
 ui.conclusion(f"Cần chuẩn bị gì: hàng được tô là mức {S.ALERT.get(focus, S.NO_DATA)['label']} "
               f"({'của ' + c.scope.short(b.dim_state) if c.scope.kind == 'state' else 'cao nhất trong phạm vi'}, "
               f"{h} tuần tới)",
-              "Gợi ý của nhóm dựa trên hướng dẫn chung về chuẩn bị mùa cúm; không phải khuyến cáo chính thức của CDC.")
+              "Gợi ý tham khảo dựa trên hướng dẫn chung về chuẩn bị mùa cúm; không phải khuyến cáo chính thức của CDC.")
 rows = "".join(
     f"<tr class='{'on' if k == focus else ''}'><td><span style='color:{S.ALERT[k]['color']};font-size:1.2rem'>"
     f"{S.ALERT[k]['icon']}</span> <b>{S.ALERT[k]['label']}</b></td>" + "".join(f"<td>{x}</td>" for x in v) + "</tr>"
@@ -173,8 +214,8 @@ if af is not None and len(af):
             txt = f"Mùa {season}: {c.scope.short(b.dim_state)} chưa lên mức Cao; xác suất dự báo theo tuần"
         else:
             txt = f"Mùa {season}: xác suất dự báo theo tuần"
-        ui.conclusion(txt, f"Nền đỏ nhạt: tuần thực tế ở mức Cao hoặc Rất cao. Đường liền: dự báo trước 1 tuần; nét đứt: "
-                           f"trước 2 tuần. Loại dự báo: {sp}.")
+        ui.conclusion(txt, f"Nền đỏ mờ: tuần thực tế ở mức Cao hoặc Rất cao của CDC. Đường liền: dự báo trước 1 tuần; "
+                           f"nét đứt: trước 2 tuần. Loại dự báo: {sp}.")
         ui.show(C.prob_history(M.plain(hist[["week", "target_week", "horizon", "prob_exceed", "split", "model"]]), hw, None))
     elif len(hist):
         pred = hist[hist["horizon"] == h].groupby("target_week")["alert_level"].apply(
@@ -199,7 +240,7 @@ if af is not None and len(af):
             try:
                 ppv = b.model_eval["targets"][f"y_exceed_{h}w"]["models"]["full"]["at_train_threshold"]["ppv"]
                 ppv_txt = (f" Ngưỡng cảnh báo thấp để bắt được hầu hết tuần vượt ngưỡng, đổi lại có báo động giả: ở mùa "
-                           f"kiểm tra 2025-26, cứ 100 lần báo Cao thì khoảng {S.num(ppv * 100, 0)} lần đúng (Chương 5).")
+                           f"kiểm tra 2025-26, cứ 100 lần báo Cao thì khoảng {S.num(ppv * 100, 0)} lần đúng.")
             except (KeyError, TypeError):
                 ppv_txt = ""
             ui.conclusion(txt, f"Loại dự báo: {sp}." + ppv_txt)
@@ -213,10 +254,10 @@ if af is not None and len(af):
             ).properties(height=260)
             ui.show(ch)
 
-# ---- what-if vaccine (TV4, gia lap)
+# ---- what-if vaccine (gia lap)
 st.divider()
 wi = M.whatif_series(b.whatif, b.dim_state, c.states)
-if ui.need(wi, "whatif.parquet (TV4)"):
+if ui.need(wi, "kịch bản giả lập độ phủ vaccine"):
     rr = float(b.whatif["rr_used"].iloc[0])
     vax = b.rr[(b.rr["factor"] == "vax") & (b.rr["model"] == "nb_lag0")] if b.rr is not None else pd.DataFrame()
     lo, hi = (float(vax["ci_low"].iloc[0]), float(vax["ci_high"].iloc[0])) if len(vax) else (np.nan, np.nan)
@@ -225,8 +266,9 @@ if ui.need(wi, "whatif.parquet (TV4)"):
                f"{S.pct((lo - 1) * 100, 0)} đến {S.pct((hi - 1) * 100, 0)}: chưa đủ bằng chứng để kỳ vọng ILI giảm")
     else:
         txt = f"Nếu độ phủ vaccine tăng 10 điểm %: ILI dự kiến {S.pct((rr - 1) * 100, 1)} (KTC {S.num(lo, 2)}–{S.num(hi, 2)})"
-    ui.conclusion(txt, "GIẢ LẬP (is_synthetic = 1, TV4): ILI thật mùa 2025-26 nhân với rate ratio vaccine của mô hình "
-                       "Negative Binomial; nét đứt cam và dải = kịch bản và KTC 95%. Minh họa, không phải kết luận nhân quả.")
+    ui.conclusion(txt, "Giả lập: ILI thực tế mùa 2025-26 nhân với rate ratio của độ phủ vaccine (mô hình Negative Binomial "
+                       "ở trang Yếu tố ảnh hưởng); nét đứt cam và dải = kịch bản và KTC 95%. Chỉ để minh họa, không phải "
+                       "kết luận nhân quả.")
     ui.show(C.whatif_chart(wi))
-ui.source_note("dự báo: TV5 (alert_forecast.parquet, mô hình logistic; Chương 5); what-if: TV4 (whatif.parquet). Dự báo "
-               "dạng quạt 1–4 tuần là phần mở rộng chưa làm.")
+ui.source_note("ngưỡng mức Cao và mức CDC theo tỷ lệ nhập viện NHSN; dự báo tính từ nhập viện NHSN, ILI ILINet, cấp cứu "
+               "NSSP, nước thải NWSS (CDC, qua Delphi Epidata và data.cdc.gov); độ phủ vaccine CDC FluVaxView.")

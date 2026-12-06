@@ -1,11 +1,11 @@
-"""FluWatch: dashboard giam sat va canh bao som mua cum theo bang o My (TV6).
+"""FluWatch: dashboard giam sat va canh bao som mua cum theo bang o My.
 
 Chay:  python pipelines/06_dashboard.py            (hoac: streamlit run src/fluwatch/dashboard/app.py)
 Online: Streamlit Community Cloud, Main file path = src/fluwatch/dashboard/app.py
         (thu vien: src/fluwatch/dashboard/requirements.txt, Cloud doc file cung thu muc voi app.py).
 
-5 trang cho can bo y te + trang Phuong phap cho nguoi lam mo hinh (ke hoach v2 muc 9.2). Du lieu doc thang tu
-Hugging Face (datasource.py), tu cap nhat khi server cua TV1 day ban moi.
+5 trang cho can bo y te + trang Phuong phap cho nguoi lam mo hinh. Du lieu doc thang tu Hugging Face
+(datasource.py), tu cap nhat khi co ban moi.
 """
 import sys
 from pathlib import Path
