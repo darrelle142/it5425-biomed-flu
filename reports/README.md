@@ -35,10 +35,10 @@ Mở file của mình trong `chapters/`. Phần hướng dẫn trong `<!-- ... -
   `![Tiêu đề là câu kết luận](figures/tvX_ten.png){width=90%}`
 - **Bảng**: bảng Markdown, dòng tiêu đề bảng đặt ngay dưới bảng, bắt đầu bằng `: `.
 - **Trích dẫn**: `[@shaman2010]`. Tài liệu mới thì thêm vào `references.bib` (kiểm tra tác giả, năm, DOI).
-- **Số liệu kết quả** lấy từ bản đã khóa (tag `v2026-11-19` trên Hugging Face).
+- **Số liệu kết quả** lấy từ bản đã khóa (tag `v2026-11-30-2` trên Hugging Face).
 - TV2 viết tiếp Chương 2 nên `02_2_kho_du_lieu.md` **không có tiêu đề cấp 1** (`#`), chỉ bắt đầu từ `##`.
 
-Hạn (theo `docs/ke_hoach.md`): phần dữ liệu và phương pháp viết từ 15/11; nộp chương cho TV1 trước **12:00 thứ Sáu 20/11** bằng Pull Request.
+Hạn (theo `docs/ke_hoach.md`): phần dữ liệu và phương pháp viết từ 15/11; nộp chương cho TV1 bằng Pull Request; hạn nộp bài chủ nhật **06/12/2026**.
 
 ## Xem thử quyển báo cáo
 
