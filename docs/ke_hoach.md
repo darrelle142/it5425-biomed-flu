@@ -1,12 +1,12 @@
-# Kế hoạch về đích (14/11 – 29/11/2026)
+# Kế hoạch về đích (14/11 – 06/12/2026)
 
 > 📍 [Mục lục tài liệu](README.md) · Việc chi tiết từng người: [phan_cong.md](phan_cong.md) · Kế hoạch gốc: [ke_hoach_v2.docx](ke_hoach_v2.docx)
 
-Đây là **kế hoạch hiện hành duy nhất** của nhóm (lập 14/11/2026, cập nhật 24/11/2026: lùi hạn 1 tuần; người quản lý tiến độ: Dũng, kiêm TV4). Khi tài liệu khác nói khác, theo file này.
+Đây là **kế hoạch hiện hành duy nhất** của nhóm (lập 14/11/2026, cập nhật 24/11/2026: lùi hạn 1 tuần; 06/12/2026: hạn nộp thật là chủ nhật 06/12; người quản lý tiến độ: Dũng, kiêm TV4). Khi tài liệu khác nói khác, theo file này.
 
 ## 1. Tóm tắt 1 phút
 
-- **Nộp bài: chủ nhật 29/11/2026** (thầy cho thêm 1 tuần). Khóa số liệu: kế hoạch là thứ Năm 26/11 (tag `v2026-11-26`), nhưng tag này không được tạo. **Tag khóa thật: `v2026-11-30-2`** (30/11, sau khi chạy lại mốc mùa theo định nghĩa mới, xem `docs/sua_doi_moc_mua_30_11.md`). Lịch mới: mục 1b; các ngày trong mục 5, 6, 9 là lịch gốc, cộng thêm 7 ngày.
+- **Nộp bài: chủ nhật 06/12/2026** (lịch 24/11 ghi 29/11, xem mục 1c). Khóa số liệu: kế hoạch là thứ Năm 26/11 (tag `v2026-11-26`), nhưng tag này không được tạo. **Tag khóa thật: `v2026-11-30-2`** (30/11, sau khi chạy lại mốc mùa theo định nghĩa mới, xem `docs/sua_doi_moc_mua_30_11.md`). Lịch mới: mục 1b; các ngày trong mục 5, 6, 9 là lịch gốc, cộng thêm 7 ngày.
 - **Cả 6 người làm song song từ 15/11**, nhờ chốt trước tên file và tên cột (mục 4). Không ai phải chờ người khác xong mới bắt đầu.
 - **Dữ liệu chung** chỉ ở Hugging Face `DragonBornRay/FluDataset`, đã có số liệu đến tuần 07/11/2026, tự cập nhật mỗi thứ Bảy.
 - **Mỗi người:** đọc đoạn của mình trong [phan_cong.md](phan_cong.md), dòng của mình trong lịch (mục 5), và các file mình phải giao (mục 4.2).
@@ -25,6 +25,16 @@
 | CN 29/11 | **Nộp báo cáo PDF và slide** | |
 
 Các lượt cập nhật tự động sáng thứ Bảy 28/11 và Chủ nhật 29/11 vẫn chạy và tạo tag mới, nhưng báo cáo chỉ dùng tag khóa `v2026-11-30-2`.
+
+## 1c. Thực tế sau khi khóa số liệu (cập nhật 06/12)
+
+| Ngày | Việc |
+| --- | --- |
+| T2 30/11 | Chạy lại mốc mùa theo định nghĩa mới (`docs/sua_doi_moc_mua_30_11.md`), dựng lại kho, gắn **tag khóa `v2026-11-30-2`** (tuần cuối 21/11). Mọi chương, slide, dashboard dùng tag này |
+| T2 30/11 – T3 01/12 | Chương 3, 4, 5 cập nhật số theo tag khóa (TV3, TV4, TV5); TV5 hoàn thiện phần mô hình (01/12) |
+| CN 06/12 sáng | TV6: sửa giao diện tối, nút chọn mùa trang Cảnh báo, hoàn thiện Chương 6, 7, bộ slide `slide_he_thong` |
+| CN 06/12 | TV1: Chương 0, 1, 2.1, sơ đồ pipeline, tên và % đóng góp trên slide; bản nháp Chương 2.2–2.4 từ tài liệu của TV2 (TV2 đọc lại); chạy lại báo cáo chất lượng và OLAP trên tag khóa; ghép và dựng quyển báo cáo |
+| **CN 06/12** | **Nộp báo cáo PDF và slide** |
 
 ## 2. Phạm vi: làm gì, hoãn gì
 

@@ -4,7 +4,7 @@
 
 Slide dau tien: cong viec va % dong gop cua tung thanh vien (yeu cau mon hoc; dien ho ten va % truoc khi nop).
 Moi thanh vien co 1-2 slide noi dung (ban nhap tu chuong cua tung nguoi; ai muon thay thi sua danh sach SLIDES).
-Cau chuyen dung quanh mua 2024-25. So lieu lay tu du lieu tren may (data/business/, tag v2026-11-28) va
+Cau chuyen dung quanh mua 2024-25. So lieu lay tu du lieu tren may (data/business/, tag khoa v2026-11-30-2) va
 reports/tv6/cau_chuyen_2024_25.json (python pipelines/06_dashboard.py --figures), de khop voi Chuong 6.
 Xuat PDF: tu dong qua PowerPoint (Windows); khong co PowerPoint thi mo .pptx va Save As PDF.
 """
@@ -90,7 +90,7 @@ def numbers() -> dict:
         "geo_null": S.num(ins["cluster"]["geography"]["null_share"] * 100, 0),
         "fc_cao2": int((fc[fc["horizon"] == 2]["alert_level"] == "cao").sum()),
         "fc_exp2": S.num(fc[fc["horizon"] == 2]["prob_exceed"].sum(), 0),
-        "story": story["describe"], "retro": story["retro_alert"], "version": "v2026-11-28",
+        "story": story["describe"], "retro": story["retro_alert"], "version": "v2026-11-30-2",
     }
 
 
@@ -248,28 +248,28 @@ def build(N: dict):
          size=24, bold=True)
     text(s, M, Emu(780000), W - 2 * M, Emu(400000), "Phân công công việc và mức đóng góp", size=17, bold=True, color=BLUE)
     rows = [("Thành viên", "Vai trò", "Công việc chính", "Đóng góp"),
-            ("TV1 · Đặng Trung Hiếu", "Thu thập, tự động hóa, bảo toàn dữ liệu",
+            ("TV1 · Đặng Trung Hiếu", "Thu thập, tự động hóa, bảo toàn dữ liệu; điều phối",
              "9 nguồn dữ liệu; server tự động hằng tuần (GitHub Actions); sha256, tag phiên bản, sao lưu, khôi phục; "
-             "tích hợp TV3–TV5; ghép báo cáo; Chương 1, 2.1", "…%"),
-            ("TV2 · [Họ tên]", "Kho dữ liệu, chất lượng",
+             "tích hợp TV2–TV5; duyệt PR; ghép báo cáo; Chương 0, 1, 2.1", "…%"),
+            ("TV2 · Nguyễn Quang Kiên", "Kho dữ liệu, chất lượng",
              "clean/, business/ star schema, DuckDB OLAP; 28 quy tắc chất lượng 4 mức; kiểm tra trên dữ liệu chèn lỗi; "
              "từ điển dữ liệu, lineage; Chương 2.2–2.4", "…%"),
-            ("TV3 · [Họ tên]", "Mùa vụ, EDA, phân cụm",
+            ("TV3 · Đào Duy Anh", "Mùa vụ, EDA, phân cụm",
              "Mức nền, khởi phát có điều kiện xét nghiệm, đỉnh, độ nặng; EDA; phân cụm bang; Kruskal-Wallis (RQ1–RQ3); "
              "Chương 3", "…%"),
-            ("TV4 · [Họ tên]", "Giả lập, yếu tố ảnh hưởng",
+            ("TV4 · Nguyễn Trọng Dũng", "Giả lập, yếu tố ảnh hưởng; quản lý tiến độ",
              "Bảng bằng chứng; tương quan trễ; kiểm chứng Shaman; Negative Binomial + LR test; giả lập kiểm tra phương "
              "pháp; dữ liệu chèn lỗi; what-if (RQ4); Chương 4", "…%"),
-            ("TV5 · [Họ tên]", "Mô hình cảnh báo",
+            ("TV5 · Bùi Công Hoan", "Mô hình cảnh báo",
              "Logistic vượt ngưỡng 1–2 tuần và khởi phát; ROC/AUC, DeLong, calibration, Hosmer-Lemeshow; backtest như "
              "lúc công bố (RQ5); Chương 5", "…%"),
-            ("TV6 · [Họ tên]", "Dashboard, kể chuyện",
+            ("TV6 · Đinh Bảo Long", "Dashboard, kể chuyện",
              "Dashboard Streamlit 5 trang + Phương pháp, tự cập nhật từ Hugging Face; câu chuyện 2024-25; Chương 6, "
              "Kết luận; slide", "…%")]
     table(s, rows, M, Emu(1250000), W - 2 * M, Emu(4900000), [0.17, 0.19, 0.55, 0.09], size=12)
     footer(s, n)
     s.notes_slide.notes_text_frame.text = ("Yêu cầu môn học: slide đầu tiên ghi công việc và % đóng góp từng người. "
-                                           "ĐIỀN họ tên và % (tổng 100%) trước khi nộp.")
+                                           "% đóng góp nhóm chốt ngày 01/12/2026, khớp bảng trong Tóm tắt báo cáo.")
 
     # 2. Bai toan
     s = new_slide("Cán bộ y tế cần biết sớm: mùa cúm đã đến chưa, nặng đến đâu, sắp tới ra sao", nx(), "TV1",
@@ -317,10 +317,10 @@ def build(N: dict):
               [f"Cùng thời điểm các mùa trước: trung vị {N['onset_med']} bang",
                "Khởi phát = 3 tuần liên tiếp trên mức nền, kèm xét nghiệm dương tính ≥ 2% (tránh khởi phát giả do COVID, RSV)",
                "Một định nghĩa chung cho cả nhóm: TV4, TV5 dùng lại"],
-              nx(), "TV3", "Số liệu đến tuần 21/11/2026 (tag v2026-11-28).", "Nguồn: Chương 3")
-    fig_slide(f"Cúm lan từ Nam lên Bắc (ρ = {N['rho']}, lặp lại {N['rho_seasons']} mùa); cụm Đông Nam lên đỉnh sớm "
-              "4 tuần", "tv3_onset_latitude.png",
-              ["Không theo hướng Đông – Tây (kinh độ p = 0,27)",
+              nx(), "TV3", "Số liệu đến tuần 21/11/2026 (tag khóa v2026-11-30-2).", "Nguồn: Chương 3")
+    fig_slide(f"Cúm lan từ Nam lên Bắc (ρ = {N['rho']}, lặp lại {N['rho_seasons']} mùa); bang láng giềng có nhịp "
+              "giống nhau", "tv3_onset_latitude.png",
+              ["Không theo hướng Đông – Tây (kinh độ p = 0,21)",
                f"Phân cụm không dùng tọa độ vẫn ra cụm liền nhau: {N['geo']}% bang cùng cụm với láng giềng "
                f"(ngẫu nhiên {N['geo_null']}%)",
                "ILI là tín hiệu báo sớm nhất: nửa đỉnh trước nhập viện 2,5 tuần"],
@@ -329,7 +329,7 @@ def build(N: dict):
               "tv4_shaman_permutation.png",
               [f"{N['sh_pairs']} cặp bang-mùa, 48 bang lục địa + DC",
                f"Trước khởi phát: −{N['sh_obs']} g/m³; tuần ngẫu nhiên: +{N['sh_null']} g/m³",
-               "Khởi phát lấy từ mốc có điều kiện xét nghiệm của TV3: p giảm từ 0,041 xuống 0,0009"],
+               "Kết luận phụ thuộc định nghĩa khởi phát: bỏ điều kiện xét nghiệm thì mất tín hiệu (p = 0,30)"],
               nx(), "TV4", "Kiểm định hoán vị 10.000 lần.", "Nguồn: Chương 4 [Shaman et al. 2010]")
     fig_slide("Độ ẩm cao → ILI thấp; PM2.5 cao → ILI cao; vaccine chưa đủ bằng chứng", "tv4_forest_rate_ratio.png",
               ["Negative Binomial: offset số bệnh nhân, hiệu ứng cố định bang, mùa, tuần trong mùa",
@@ -344,7 +344,7 @@ def build(N: dict):
               f"{N['auc2_ht']} (2 tuần)", "tv5_roc_compare.png",
               ["Huấn luyện 2022-23 → 2024-25, kiểm tra trên mùa 2025-26",
                "Thêm nước thải, cấp cứu không cải thiện (DeLong p = 0,35; 0,26)",
-               "Báo khởi phát: tỷ số ILI/mức nền (0,872) tốt hơn logistic (0,820), kết quả âm tính trung thực"],
+               "Báo khởi phát: logistic (0,833) không hơn tỷ số ILI/mức nền (0,845; p = 0,66), kết quả âm tính trung thực"],
               nx(), "TV5", "", "Nguồn: Chương 5")
     fig_slide(f"Với số liệu đúng như lúc công bố, {N['bt']} bang được cảnh báo trước hoặc đúng tuần lên mức Cao",
               "tv5_backtest_timeline.png",
@@ -386,11 +386,12 @@ def build(N: dict):
               nx(), "TV6", "Mức cảnh báo đáng tin hơn con số phần trăm ở tầm 2 tuần (Chương 5).")
 
     # 19-21. Ket luan
-    s = new_slide("Kết luận: trả lời 5 câu hỏi nghiên cứu", nx(), "TV6", "Mỗi RQ một câu, số liệu tag v2026-11-28.")
+    s = new_slide("Kết luận: trả lời 5 câu hỏi nghiên cứu", nx(), "TV6", "Mỗi RQ một câu, số liệu tag khóa v2026-11-30-2.")
     rows = [("RQ", "Câu trả lời"),
             ("RQ1", f"{N['n_started']}/51 bang đã khởi phát, đang lên; {N['n_cao']} bang mức Cao (tuần {N['last_week']})"),
             ("RQ2", f"Đến sớm (sớm thứ {N['onset_rank']} mùa); độ nặng chưa kết luận: 2024-25 khởi phát muộn vẫn nặng nhất"),
-            ("RQ3", f"Lan Nam → Bắc (ρ = {N['rho']}); cụm Đông Nam lên đỉnh sớm 4 tuần"),
+            ("RQ3", f"Lan Nam → Bắc (ρ = {N['rho']}); bang láng giềng thường cùng cụm ({N['geo']}% so với "
+                    f"ngẫu nhiên {N['geo_null']}%)"),
             ("RQ4", "Độ ẩm thấp bất thường trước 1–4 tuần, PM2.5 cao; vaccine chưa đủ bằng chứng"),
             ("RQ5", f"AUC {N['auc1']} (1 tuần), {N['auc2']} (2 tuần); {N['bt']} bang được cảnh báo kịp, sớm ~1 tuần")]
     table(s, rows, M, Emu(1350000), W - 2 * M, Emu(4300000), [0.1, 0.9], size=15)

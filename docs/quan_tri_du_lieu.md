@@ -100,7 +100,7 @@ Sau 4 tuần, ILINet và NSSP gần như ổn định. NHSN vẫn còn khoảng 
    - Dashboard (TV6): vẽ nét đứt và ghi nhãn "sơ bộ"; không tô màu cảnh báo chắc chắn chỉ dựa trên tuần sơ bộ.
    - Mô hình (TV5): khi backtest, dùng số liệu **đúng như lúc công bố** (`raw/*/archive__*`, lọc `report_time ≤` ngày dự báo), không dùng `business/` vì `business/` đã chứa số sửa về sau.
    - Phân tích mùa (TV3, TV4): mốc mùa, mức nền, hồi quy chỉ dùng tuần không sơ bộ; tuần sơ bộ chỉ dùng để mô tả "hiện tại".
-5. **Không chép số tay.** Mọi số trong báo cáo, slide lấy từ tag `v2026-11-19` (khóa số liệu 19/11 18:00, `docs/ke_hoach.md` mục 6). Sau khi khóa, số của các tuần sơ bộ lúc đó có thể khác số trên Hugging Face về sau; đó là sửa số của CDC, không phải lỗi.
+5. **Không chép số tay.** Mọi số trong báo cáo, slide lấy từ tag khóa `v2026-11-30-2` (khóa số liệu 30/11, `docs/ke_hoach.md` mục 1c). Sau khi khóa, số của các tuần sơ bộ lúc đó có thể khác số trên Hugging Face về sau; đó là sửa số của CDC, không phải lỗi.
 6. **Số tuần sơ bộ là tham số** `PRELIM_WEEKS = 4` trong `business.py` và `load.py`. Muốn đổi (ví dụ 6 tuần cho NHSN) thì báo người quản lý tiến độ vì ảnh hưởng dashboard và mô hình.
 
 ### 3.3. Các nguồn không theo nhịp tuần

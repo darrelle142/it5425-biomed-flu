@@ -55,21 +55,21 @@ DOCS = ROOT / "docs"
 # ============================== Dien truoc khi trinh bay ==============================
 # Slide dau tien (yeu cau mon hoc): ho ten va % dong gop, tong 100%.
 MEMBERS = [
-    ("TV1 · Đặng Trung Hiếu", "Thu thập, tự động hóa, bảo toàn dữ liệu",
+    ("TV1 · Đặng Trung Hiếu", "Thu thập, tự động hóa, bảo toàn dữ liệu; điều phối",
      "9 nguồn dữ liệu; 2 workflow GitHub Actions chạy mỗi thứ Bảy; nhật ký sha256, tag phiên bản, sao lưu, "
-     "khôi phục; ghép báo cáo", "…%"),
-    ("TV2 · [Họ tên]", "Kho dữ liệu, chất lượng dữ liệu",
+     "khôi phục; tích hợp pipeline; ghép báo cáo", "…%"),
+    ("TV2 · Nguyễn Quang Kiên", "Kho dữ liệu, chất lượng dữ liệu",
      "clean/, star schema business/, DuckDB OLAP; 28 quy tắc chất lượng 4 mức; kiểm tra trên dữ liệu chèn lỗi; "
      "từ điển dữ liệu, lineage", "…%"),
     ("TV3 · Đào Duy Anh", "Mùa vụ, EDA, phân cụm (RQ1–RQ3)",
      "Mức nền, khởi phát có điều kiện xét nghiệm, đỉnh, độ nặng; EDA; phân cụm Ward; Kruskal-Wallis", "…%"),
-    ("TV4 · [Họ tên]", "Giả lập, yếu tố ảnh hưởng (RQ4)",
+    ("TV4 · Nguyễn Trọng Dũng", "Giả lập, yếu tố ảnh hưởng (RQ4)",
      "Tương quan trễ; kiểm chứng Shaman; Negative Binomial; giả lập kiểm tra phương pháp; dữ liệu chèn lỗi; "
-     "what-if", "…%"),
-    ("TV5 · [Họ tên]", "Mô hình cảnh báo (RQ5)",
+     "what-if; quản lý tiến độ", "…%"),
+    ("TV5 · Bùi Công Hoan", "Mô hình cảnh báo (RQ5)",
      "Logistic vượt ngưỡng 1–2 tuần và khởi phát; ROC/AUC, DeLong, hiệu chỉnh, Hosmer-Lemeshow; backtest như "
      "lúc công bố", "…%"),
-    ("TV6 · [Họ tên]", "Dashboard, kể chuyện bằng dữ liệu",
+    ("TV6 · Đinh Bảo Long", "Dashboard, kể chuyện bằng dữ liệu",
      "Dashboard Streamlit 5 trang + trang Phương pháp, tự cập nhật từ Hugging Face; câu chuyện mùa 2026-27; "
      "Chương 6, Kết luận; slide", "…%"),
 ]

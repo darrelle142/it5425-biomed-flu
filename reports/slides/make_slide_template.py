@@ -133,7 +133,7 @@ footer(s, 4)
 
 # 5. Ket luan
 content("Kết luận và đề xuất",
-        ["Trả lời từng RQ bằng một câu, kèm số liệu từ bản khóa v2026-11-19",
+        ["Trả lời từng RQ bằng một câu, kèm số liệu từ bản khóa v2026-11-30-2",
          "Hạn chế chính của dữ liệu và mô hình",
          "Liên hệ với Việt Nam"], 5, "")
 
