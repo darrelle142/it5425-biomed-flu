@@ -1,20 +1,19 @@
-"""Cau chuyen mua 2024-25 cho Chuong 6 va slide (TV6): mua nang nhat ke tu khi co NHSN, va neu he thong da chay
-luc do thi can bo y te duoc canh bao truoc bao lau.
+"""Cau chuyen mua dang dien ra cho Chuong 6 va slide (TV6): can bo y te doc dashboard o tuan moi nhat cua ban du lieu
+(tag v2026-11-30-2: tuan 21/11/2026, tuan 7 cua mua 2026-27) theo thu tu cac trang, va nen doc canh bao the nao.
 
-- So lieu mo ta: doc qua load_flu_week() cua TV2, moc mua cua TV3 (season_milestones.parquet).
-- Canh bao hoi cuu: dung NGUYEN thu vien mo hinh cua TV5 (fluwatch.alerting, khong sua), nhung chi cho hoc cac mua
-  TRUOC mua ke chuyen (2022-23, 2023-24), roi du bao cho 2024-25. Cach tinh som/muon giong backtest Chuong 5: canh bao
-  o tuan so lieu t khi xac suat vuot muc Cao tuan sau >= nguong Youden. Khac Chuong 5: dung so lieu DA SUA (khong co
-  so luc cong bo cho 2024-25 truoc 10/2024), nen la can tren cua thuc te.
+- Hien trang: cung cac ham cua cac trang dashboard (metrics.py, pham vi toan quoc): KPI, muc CDC, giai doan mua va
+  khoi phat cua TV3, bang tang nhanh, du bao van hanh cua TV5 (alert_forecast.parquet) va lich su du bao trong mua.
+- So sanh: describe() cho cac mua da xong (2022-23 khoi phat som nhat, 2024-25 nang nhat, 2025-26 mua truoc).
+- Do tin cay cua canh bao: backtest Chuong 5 cua TV5 (mua kiem tra 2025-26, so lieu dung nhu luc cong bo; khong
+  tinh lai): backtest_2025_26.parquet, backtest_alert_lead.csv.
 
-    python -m fluwatch.dashboard.story      # ghi reports/tv6/cau_chuyen_2024_25.json, reports/figures/tv6_cau_chuyen_2024_25.png
-Can scikit-learn (requirements.txt goc) va data/business/ (python scripts/download_data.py --samples).
+    python -m fluwatch.dashboard.story      # ghi reports/tv6/cau_chuyen_<mua>.json, reports/figures/tv6_cau_chuyen_<mua>.png
+Can matplotlib va data/business/ (python scripts/download_data.py --samples).
 """
 from __future__ import annotations
 
 import json
 import sys
-import warnings
 from pathlib import Path
 
 import numpy as np
@@ -24,52 +23,115 @@ from fluwatch.dashboard import metrics as M
 from fluwatch.dashboard import style as S
 
 ROOT = Path(__file__).resolve().parents[3]
-SEASON = "2024-25"
+REFERENCE = ("2022-23", "2024-25", "2025-26")   # khoi phat som nhat, nang nhat (NHSN du 51 bang), mua truoc
+LAST_WEEK_SHOWN = 21                              # hinh: tuan 1-21 cua mua (den cuoi thang 2)
 
 
-def retro_alerts(season: str = SEASON) -> tuple[pd.DataFrame, dict]:
-    """Canh bao hoi cuu cho `season` bang mo hinh TV5 chi hoc cac mua truoc. Tra (bang x tuan, tom tat)."""
-    from fluwatch.alerting.labels import build_labels
-    from fluwatch.alerting.models import add_features, fit_all, predict_best
-    from fluwatch.warehouse.load import load_flu_week
+def forecast_history(b, season: str) -> pd.DataFrame:
+    """Moi tuan dich cua mua (ke ca tuan chua den), theo tam 1 va 2 tuan: so bang du bao muc Cao va tong xac suat
+    (ky vong so bang that su vuot muc Cao), nhu bieu do lich su du bao cua trang Canh bao."""
+    af = b.forecast
+    a = af[(af["target_week"] >= M.season_week_date(season, 1)) & af["prob_exceed"].notna()]
+    return (a.groupby(["horizon", "target_week"])
+             .agg(n_cao=("alert_level", lambda x: int((x == "cao").sum())), expected=("prob_exceed", "sum"))
+             .reset_index())
 
-    ms = pd.read_parquet(ROOT / "data" / "business" / "season_milestones.parquet")
-    df = add_features(build_labels(load_flu_week(), ms))
-    with warnings.catch_warnings():
-        warnings.simplefilter("ignore")
-        fitted = fit_all(df, train_last=M.prev_season(season))
-    s = df[df["season"] == season].copy()
-    p = predict_best(s, fitted, "y_exceed_1w")
-    s["p1"], s["thr"], s["model_used"] = p["prob"], p["thr"], p["model"]
+
+def current(b) -> dict:
+    """Mua dang dien ra o tuan moi nhat: dung cac so ma trang dashboard hien thi (pham vi toan quoc)."""
+    season, last = b.current_season, b.last_week
+    us = M.us_thresholds(b.thresholds)
+    states = sorted(b.dim_state["state"])
+    nat = M.rollup(b.fw, b.dim_state, states, us)
+    s = nat[nat["season"] == season]
+    kr, ki = M.kpi(nat, "rate_flu"), M.kpi(nat, "ili_pct")
+    sw = int(s.loc[s["week"] == last, "season_week"].iloc[0])
+    cr = M.season_curves(b.fw, b.dim_state, states, "rate_flu", us)
+    same = cr[(cr["season_week"] == sw) & (cr["season"] >= "2022-23")].set_index("season")["rate_flu"]   # NHSN du 51 bang
+    ci = M.season_curves(b.fw, b.dim_state, states, "ili_pct", us)
+    swi = int(ci.loc[ci["season"] == season, "season_week"].max())
+    ili_other = ci[(ci["season_week"] == swi) & (ci["season"] != season) & ~ci["season"].isin(M.EXCLUDED_SEASONS)]
+    lv = M.current_levels(b.fw, last)
+    _, ph = M.latest_phase(b.phase, states)
+    conf = M.confirmed_by_week(b.fw, season)
+    n_on, hist_med, rank, n_cmp = M.onset_progress(b.milestones, states, season, conf)
+    iv = M.ili_vs_baseline(b.fw, b.milestones, season)
+    soon = iv[iv["onset_week"].isna() & (iv["ratio"] >= 1)]
+    m = b.milestones[b.milestones["season"] == season].dropna(subset=["onset_week"])
+    ds_ = b.dim_state.set_index("state")
+    lc = m[m["state"].map(S.as_bool(ds_["contiguous"])).fillna(False).astype(bool)]
+    tr = M.top_rising(b.fw, last, states)
+    fc = M.live_forecast(b.forecast)
+    issue = pd.Timestamp(fc["week"].max())
+    by_h = {}
+    for h, g in fc.groupby("horizon"):
+        by_h[str(int(h))] = {
+            "target_week": str((issue + pd.Timedelta(weeks=int(h))).date()),
+            "levels": {k: int(v) for k, v in g["alert_level"].value_counts().items()},
+            "expected_high": round(float(g["prob_exceed"].sum()), 1),
+            "models": {k: int(v) for k, v in g["model"].value_counts().items()},
+            "top": [[r.state.upper(), round(float(r.prob_exceed), 3)] for r in g.nlargest(4, "prob_exceed").itertuples()]}
+    past = forecast_history(b, season)
+    past = past[past["target_week"] <= last]
+    first = int(m["onset_week"].min())
+    return {
+        "season": season, "last_week": str(last.date()), "season_week": sw,
+        "preliminary_from": str(b.prelim_from.date()) if b.prelim_from is not None else None,
+        "rate": {"week": str(kr.week.date()), "value": round(kr.value, 2), "prev": round(kr.prev, 2),
+                 "wow_pct": round(kr.wow, 1), "last_season_same_week": round(kr.last_season, 2),
+                 "x_last_season": round(kr.value / kr.last_season, 1), "weeks_rising": M.weeks_rising(s),
+                 "us_cdc_level": int(s.loc[s["week"] == last, "cdc_level"].iloc[0]),
+                 "same_week_nhsn_seasons": {k: round(float(v), 2) for k, v in same.sort_values(ascending=False).items()}},
+        "ili": {"week": str(ki.week.date()), "value": round(ki.value, 2), "season_week": swi,
+                "rank_same_week": list(M.rank_at_week(ci, "ili_pct", season, swi)),
+                "median_other_seasons": round(float(ili_other["ili_pct"].median()), 2)},
+        "cdc_levels": {str(int(k)): int(v) for k, v in lv["cdc_level"].value_counts().sort_index().items()},
+        "alert_levels_now": {k: int(v) for k, v in lv["alert"].value_counts().items()},
+        "highest_rate_now": [[r.state.upper(), round(float(r.rate_flu), 2)] for r in lv.nlargest(3, "rate_flu").itertuples()],
+        "phase": {k: int(v) for k, v in ph.value_counts().items()},
+        "onset": {"confirmed_by_week": conf, "n": n_on, "history_median": hist_med, "rank": rank, "n_seasons": n_cmp,
+                  "first_week": first, "first_week_states": sorted(m.loc[m["onset_week"] == first, "state"].str.upper()),
+                  "hhs_regions": int(m["state"].map(ds_["hhs_region"]).nunique()),
+                  "ili_week": str(iv["week"].max().date()), "ili_above_baseline_not_onset": int(len(soon))},
+        "rho_lat": {"n": int(len(lc)), "rho": round(float(M.spearman(lc["state"].map(ds_["lat"]), lc["onset_week"])), 3),
+                    "rho_pooled_tv3": (b.insights or {}).get("spread_direction", {}).get("rho_lat")},
+        "top_rising": [[r.state.upper(), round(float(r.wow_pct))] for r in tr.head(4).itertuples()],
+        "forecast": {"issue_week": str(issue.date()), "trained_through": sorted(fc["trained_through"].dropna().unique()),
+                     "by_horizon": by_h},
+        "forecast_history": {str(int(h)): {"n_target_weeks": int(len(g)), "mean_n_cao": round(float(g["n_cao"].mean()), 1),
+                                           "max_n_cao": int(g["n_cao"].max())} for h, g in past.groupby("horizon")},
+        "actual_high_max": int(s["n_high"].max()),
+    }
+
+
+def backtest_alerts(b, season: str | None = None) -> tuple[pd.DataFrame, dict]:
+    """Canh bao cua backtest Chuong 5 (TV5, so lieu dung nhu luc cong bo). Tra (bang x tuan, tom tat)."""
+    test = b.model_eval.get("test_season")
+    season = season or test
+    if b.backtest is None or b.backtest_lead is None or test != season:
+        raise SystemExit(f"Can backtest_2025_26.parquet va backtest_alert_lead.csv cua mua {season} "
+                         f"(model_eval.json: test_season = {test}).")
+    s = b.backtest[["state", "week", "season_week", "cdc_level", "p1_best_asof", "thr_best", "model_best"]].copy()
     s["high"] = pd.to_numeric(s["cdc_level"], errors="coerce") >= 3
-    s["alert"] = s["p1"] >= s["thr"]
-    rows = []
-    for st, g in s.sort_values("week").groupby("state"):
-        fh = g.loc[g["high"], "week"].min()
-        fa = g.loc[g["alert"], "week"].min()
-        rows.append({"state": st, "first_high": fh, "first_alert": fa,
-                     "lead_weeks": (fh - fa).days / 7 if pd.notna(fh) and pd.notna(fa) else np.nan})
-    ld = pd.DataFrame(rows)
+    s["alert"] = s["p1_best_asof"] >= s["thr_best"]
+    ld = b.backtest_lead
     reached = ld[ld["first_high"].notna()]
-    f1 = fitted[("y_exceed_1w", "base")]
     summary = {
         "season": season, "trained_through": M.prev_season(season),
-        "train_seasons": sorted(df.loc[df["season"].between("2022-23", M.prev_season(season)), "season"].unique().tolist()),
-        "n_train_base": int(f1["n_train"]), "threshold_base": float(f1["threshold"]),
+        "source": "backtest Chuong 5 (backtest_2025_26.parquet, backtest_alert_lead.csv), so lieu dung nhu luc cong bo",
         "states_reached_high": int(len(reached)),
         "states_alerted_by_first_high": int((reached["lead_weeks"] >= 0).sum()),
         "states_alerted_after_first_high": int((reached["lead_weeks"] < 0).sum()),
         "states_never_alerted": int(reached["first_alert"].isna().sum()),
         "lead_weeks_median": float(reached["lead_weeks"].median()),
-        "lead_weeks_q25_q75": [float(reached["lead_weeks"].quantile(q)) for q in (0.25, 0.75)],
         "lead_counts": {str(int(k)): int(v) for k, v in reached["lead_weeks"].value_counts().sort_index().items()},
-        "states_alerted_never_high": int((ld["first_high"].isna() & ld["first_alert"].notna()).sum()),
+        "states_alerted_never_high": sorted(ld.loc[ld["first_high"].isna() & ld["first_alert"].notna(), "state"].str.upper()),
     }
-    return s[["state", "week", "season_week", "p1", "thr", "model_used", "high", "alert"]], summary | {"_lead": ld}
+    return s, summary | {"_lead": ld}
 
 
-def describe(b, season: str = SEASON) -> dict:
-    """So lieu mo ta mua `season` (toan quoc) va so voi cac mua khac."""
+def describe(b, season: str) -> dict:
+    """So lieu mo ta mot mua da xong (toan quoc) va so voi cac mua khac."""
     us = M.us_thresholds(b.thresholds)
     nat = M.rollup(b.fw, b.dim_state, sorted(b.dim_state["state"]), us)
     s = nat[nat["season"] == season]
@@ -78,101 +140,103 @@ def describe(b, season: str = SEASON) -> dict:
     peaks = others.groupby("season")["rate_flu"].max().sort_values(ascending=False)
     hosp = others.groupby("season")["hosp_flu"].sum()
     m = b.milestones[b.milestones["season"] == season]
-    onset_med = float(m["onset_week"].median())
-    hist = b.milestones[(b.milestones["season"] >= "2016-17") & (b.milestones["season"] < season)
-                        & ~b.milestones["season"].isin(M.EXCLUDED_SEASONS)].groupby("season")["onset_week"].median()
+    mo = m.dropna(subset=["onset_week"])
+    onset_med = float(mo["onset_week"].median())
     sev = b.milestones[(b.milestones["season"] >= "2021-22") & (b.milestones["season"] != b.current_season)]
     sev = sev.groupby("season")["severity"].median()
-    # dot dau (dinh phu): cuc dai dia phuong truoc dinh chinh, sau do giam it nhat 10% truoc khi len lai
-    v = s.set_index("week")["rate_flu"]
-    w1 = None
-    for i in range(2, len(v) - 2):
-        wk = v.index[i]
-        if wk >= pk["week"] or v.iloc[i] < v.iloc[i - 2:i + 3].max():
-            continue
-        trough = v[(v.index > wk) & (v.index < pk["week"])].min()
-        if pd.notna(trough) and trough <= 0.9 * v.iloc[i] and (w1 is None or v.iloc[i] > w1["rate_flu"]):
-            w1 = {"rate_flu": float(v.iloc[i]), "week": wk}
+    hi = s[s["cdc_level"] >= 3]
+    ds_ = b.dim_state.set_index("state")
+    cont = S.as_bool(ds_["contiguous"]).astype(bool)
+    n_dry, n_dry_of = M.pre_onset_dry_share(b.fw, b.milestones, sorted(ds_.index[cont]), season)
     return {
         "season": season,
-        "peak_rate": float(pk["rate_flu"]), "peak_week": str(pk["week"].date()), "peak_season_week": int(pk["season_week"]),
-        "peak_n_high": int(pk["n_high"]), "max_n_high": int(s["n_high"].max()),
-        "first_wave_rate": w1["rate_flu"] if w1 is not None else None,
-        "first_wave_week": str(w1["week"].date()) if w1 is not None else None,
+        "peak_rate": round(float(pk["rate_flu"]), 2), "peak_week": str(pk["week"].date()),
+        "peak_season_week": int(pk["season_week"]), "peak_n_high": int(pk["n_high"]),
         "peak_rank_nhsn": int(list(peaks.index).index(season) + 1), "n_seasons_nhsn": int(len(peaks)),
-        "peak_rates_by_season": {k: round(float(v), 2) for k, v in peaks.items()},
-        "hosp_total": int(hosp.get(season, 0)), "hosp_by_season": {k: int(v) for k, v in hosp.items()},
+        "hosp_total": int(hosp.get(season, 0)),
         "onset_median_week": onset_med, "onset_median_date": str(M.season_week_date(season, onset_med).date()),
-        "onset_median_history": float(hist.median()), "onset_history_seasons": int(len(hist)),
-        "severity_median": float(sev.get(season, np.nan)), "severity_by_season": {k: round(float(v), 2) for k, v in sev.items()},
-        "us_high_threshold": float(us["moderate_max"]) if us else None,
-        "weeks_us_high": int((s["cdc_level"] >= 3).sum()),
+        "weeks_onset_to_peak": int(pk["season_week"] - onset_med),
+        "severity_median": round(float(sev.get(season, np.nan)), 2),
+        "weeks_us_high": int(len(hi)),
+        "pre_onset_dry_contiguous": [int(n_dry), int(n_dry_of)],
     }
 
 
-def figure(b, desc: dict, alerts: pd.DataFrame, summ: dict, path: Path):
+def figure(b, cur: dict, path: Path):
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.dates as mdates
     import matplotlib.pyplot as plt
 
+    season, last = cur["season"], pd.Timestamp(cur["last_week"])
     plt.rcParams.update({"font.size": 10, "axes.spines.top": False, "axes.spines.right": False})
     us = M.us_thresholds(b.thresholds)
     nat = M.rollup(b.fw, b.dim_state, sorted(b.dim_state["state"]), us)
-    s = nat[nat["season"] == SEASON]
-    x0 = s["week"].min()
+    s = nat[nat["season"] == season]
+    w1 = M.season_week_date(season, 1)
+    x0, x1 = w1 - pd.Timedelta(days=4), M.season_week_date(season, LAST_WEEK_SHOWN) + pd.Timedelta(days=4)
     fig, (a1, a2) = plt.subplots(2, 1, figsize=(11, 7.6), sharex=True, gridspec_kw={"height_ratios": [1.35, 1]})
-    for season, g in nat[(nat["season"] >= "2022-23") & (nat["season"] != b.current_season)].groupby("season"):
-        if season == SEASON:
-            continue
-        xs = x0 + pd.to_timedelta((g["season_week"] - 1) * 7, unit="D")
-        a1.plot(xs, g["rate_flu"], color="#BBBBBB", lw=1.4)
-        top = g.loc[g["rate_flu"].idxmax()]
-        a1.text(x0 + pd.Timedelta(days=7 * (int(top["season_week"]) - 1)), top["rate_flu"] + 0.3, season, fontsize=8,
-                color="#888888", ha="center")
-    a1.plot(s["week"], s["rate_flu"], color=S.OKABE["vermillion"], lw=2.8, label=SEASON)
-    x1 = pd.Timestamp(f"{int(SEASON[:4]) + 1}-05-01")
-    a1.axhline(desc["us_high_threshold"], color=S.INK, ls=(0, (3, 2)), lw=1)
-    a1.text(x1 - pd.Timedelta(days=3), desc["us_high_threshold"] + 0.3,
-            f"ngưỡng mức Cao toàn quốc {S.num(desc['us_high_threshold'], 2)}", ha="right", fontsize=8)
-    pk = pd.Timestamp(desc["peak_week"])
-    a1.annotate(f"đỉnh {S.date(pk)}: {S.num(desc['peak_rate'], 1)}/100.000\n{desc['peak_n_high']}/51 bang mức Cao",
-                xy=(pk, desc["peak_rate"]), xytext=(pk + pd.Timedelta(days=24), desc["peak_rate"] - 1.5), fontsize=9,
-                arrowprops={"arrowstyle": "-", "color": S.INK, "lw": 0.8})
-    on = pd.Timestamp(desc["onset_median_date"])
-    a1.axvline(on, color=S.OKABE["blue"], lw=1, ls=":")
-    a1.text(on - pd.Timedelta(days=3), desc["peak_rate"] * 0.80, f"khởi phát\n(trung vị 51 bang)\ntuần {int(desc['onset_median_week'])}"
-            f" · {S.date_short(on)}", ha="right", fontsize=8.5, color=S.OKABE["blue"])
-    if desc.get("first_wave_week"):
-        fw1 = pd.Timestamp(desc["first_wave_week"])
-        a1.annotate(f"đợt 1: {S.date(fw1)}", xy=(fw1, desc["first_wave_rate"]),
-                    xytext=(fw1 + pd.Timedelta(days=12), desc["first_wave_rate"] + 3.0), fontsize=8.5,
-                    arrowprops={"arrowstyle": "-", "color": S.INK, "lw": 0.8})
-    a1.set_ylabel("Nhập viện vì cúm / 100.000 dân\n(toàn quốc, mỗi tuần)")
-    a1.set_ylim(0, desc["peak_rate"] * 1.12)
 
-    hi = alerts.groupby("week")["high"].sum()
-    led = summ["_lead"]
-    weeks = sorted(alerts["week"].unique())
-    cum_alert = [int((led["first_alert"] <= w).sum()) for w in weeks]
-    cum_high = [int((led["first_high"] <= w).sum()) for w in weeks]
-    a2.bar(hi.index, hi.values, width=5, color=S.OKABE["vermillion"], alpha=0.25, label="Số bang đang ở mức Cao")
-    a2.step(weeks, cum_alert, where="post", color=S.OKABE["blue"], lw=2.4, label="Đã nhận cảnh báo (cộng dồn)")
-    a2.step(weeks, cum_high, where="post", color=S.OKABE["vermillion"], lw=2.4, ls=(0, (5, 2)),
-            label="Đã lên mức Cao (cộng dồn)")
+    # tren: nhap vien toan quoc, chong cac mua co NHSN du 51 bang theo tuan trong mua
+    ymax = float(s["rate_flu"].max())
+    for other, g in nat[(nat["season"] >= "2022-23") & (nat["season"] != season)].groupby("season"):
+        g = g[g["season_week"] <= LAST_WEEK_SHOWN]
+        a1.plot(w1 + pd.to_timedelta((g["season_week"] - 1) * 7, unit="D"), g["rate_flu"], color="#BBBBBB", lw=1.4)
+        top = g.loc[g["rate_flu"].idxmax()]
+        ymax = max(ymax, float(top["rate_flu"]))
+        a1.text(w1 + pd.Timedelta(days=7 * (int(top["season_week"]) - 1)), top["rate_flu"] + 0.3, other, fontsize=8,
+                color="#888888", ha="center")
+    fin = s[~S.as_bool(s["is_preliminary"]).to_numpy()]
+    tail = s[s["week"] >= fin["week"].max()]
+    a1.plot(fin["week"], fin["rate_flu"], color=S.OKABE["vermillion"], lw=2.8)
+    a1.plot(tail["week"], tail["rate_flu"], color=S.OKABE["vermillion"], lw=2.8, ls=(0, (2, 1.2)))
+    r = cur["rate"]
+    a1.annotate(f"{S.date(last)} (sơ bộ): {S.num(r['value'], 2)}/100.000\n"
+                f"gấp {S.num(r['x_last_season'], 1)} lần cùng kỳ mùa trước",
+                xy=(last, r["value"]), xytext=(last - pd.Timedelta(days=3), r["value"] + 5.2), fontsize=9,
+                ha="center", va="bottom", arrowprops={"arrowstyle": "-", "color": S.INK, "lw": 0.8})
+    thr = float(us["moderate_max"])
+    a1.axhline(thr, color=S.INK, ls=(0, (3, 2)), lw=1)
+    a1.text(x1 - pd.Timedelta(days=3), thr + 0.3, f"ngưỡng mức Cao toàn quốc {S.num(thr, 2)}", ha="right", fontsize=8)
+    a1.set_ylabel("Nhập viện vì cúm / 100.000 dân\n(toàn quốc, mỗi tuần)")
+    a1.set_ylim(0, ymax * 1.12)
+
+    # duoi: so bang thuc te o muc Trung binh / Cao, so bang du bao muc Cao va ky vong so bang that su vuot
+    d = b.fw[b.fw["season"] == season]
+    lvl = pd.to_numeric(d["cdc_level"], errors="coerce")
+    n_mod, n_high = (lvl == 2).groupby(d["week"]).sum(), (lvl >= 3).groupby(d["week"]).sum()
+    a2.bar(n_mod.index, n_mod.values, width=5, color=S.OKABE["orange"], alpha=0.3,
+           label="Thực tế: số bang mức Trung bình")
+    a2.plot(n_high.index, n_high.values, color=S.OKABE["vermillion"], lw=2.4, marker="o", ms=3.5, zorder=4,
+            clip_on=False, label="Thực tế: số bang mức Cao")
+    fh = forecast_history(b, season)
+    for h, ls in ((1, "-"), (2, (0, (4, 2)))):
+        g = fh[fh["horizon"] == h]
+        a2.plot(g["target_week"], g["n_cao"], color=S.OKABE["blue"], lw=1.8, ls=ls, marker="o", ms=3.5,
+                label=f"Dự báo mức Cao trước {h} tuần")
+    fut = cur["forecast"]["by_horizon"]
+    xs = [pd.Timestamp(v["target_week"]) for v in fut.values()]
+    ys = [v["expected_high"] for v in fut.values()]
+    a2.scatter(xs, ys, marker="D", color=S.INK, s=24, zorder=5, label="Kỳ vọng số bang thật sự vượt mức Cao")
+    for x, y in zip(xs, ys):
+        a2.text(x + pd.Timedelta(days=3), y + 1.2, f"≈ {S.num(y, 0)}", fontsize=8.5)
+    a2.axvline(last, color="#888888", lw=0.8, ls=":")
+    a2.text(last - pd.Timedelta(days=2), 50, "số liệu\nmới nhất", ha="right", va="top", fontsize=8, color="#555555")
     a2.set_ylabel("Số bang")
     a2.set_ylim(0, 54)
-    a2.legend(loc="upper left", fontsize=8.5, frameon=False, title="Số bang", title_fontsize=8.5)
+    a2.legend(loc="upper right", fontsize=8.5, frameon=False)
     a2.set_xlim(x0, x1)
     a2.xaxis.set_major_locator(mdates.MonthLocator())
     a2.xaxis.set_major_formatter(mdates.DateFormatter("%m/%y"))
-    title = (f"Mùa {SEASON} nặng nhất kể từ khi có NHSN (đỏ cam; các mùa khác: xám); mô hình chỉ học 2 mùa trước\n"
-             f"vẫn cảnh báo {summ['states_alerted_by_first_high']}/{summ['states_reached_high']} bang trước hoặc đúng tuần "
-             f"lên mức Cao (sớm trung vị {S.num(summ['lead_weeks_median'], 0)} tuần)")
+    f2 = fut["2"]
+    title = (f"Mùa {season} (đỏ cam) đến sớm: nhập viện tuần {S.date_short(last)} gấp {S.num(r['x_last_season'], 1)} "
+             f"lần cùng kỳ mùa trước;\nmô hình báo {f2['levels'].get('cao', 0)}/51 bang mức Cao cho tuần "
+             f"{S.date_short(pd.Timestamp(f2['target_week']))}, nhưng kỳ vọng chỉ khoảng {S.num(f2['expected_high'], 0)} "
+             "bang thật sự vượt ngưỡng")
     fig.suptitle(title, x=0.01, ha="left", fontsize=11, fontweight="bold")
-    fig.text(0.01, 0.005, "Nguồn: NHSN qua Delphi (TV2 load_flu_week); khởi phát: TV3; mô hình: thư viện TV5 huấn luyện lại đến "
-             f"{summ['trained_through']}. Số liệu đã sửa (không phải số lúc công bố) nên là cận trên của thực tế.",
-             fontsize=7.5, color="#555555")
+    fig.text(0.01, 0.005, "Nguồn: nhập viện NHSN (CDC, qua Delphi Epidata), mức CDC; dự báo vận hành của Chương 5 (mô hình "
+             f"học đến {', '.join(cur['forecast']['trained_through'])}). Nét đứt: số sơ bộ (đỏ cam), dự báo trước 2 tuần "
+             "(xanh); các mùa khác: xám.", fontsize=7.5, color="#555555")
     fig.tight_layout(rect=(0, 0.025, 1, 0.93))
     path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(path, dpi=300)
@@ -186,15 +250,16 @@ def main() -> int:
     os.environ.setdefault("FLUWATCH_DASHBOARD_LOCAL", "1")
     from fluwatch.dashboard import datasource as DS
     b = DS.load_bundle(DS.resolve_version())
-    desc = describe(b)
-    alerts, summ = retro_alerts()
-    out = {"data_version": b.version.label, "last_week": str(b.last_week.date()), "describe": desc,
-           "retro_alert": {k: v for k, v in summ.items() if not k.startswith("_")}}
+    cur = current(b)
+    _, bt = backtest_alerts(b)
+    out = {"data_version": b.version.label, "last_week": str(b.last_week.date()), "current": cur,
+           "reference": {s: describe(b, s) for s in REFERENCE},
+           "alert_backtest": {k: v for k, v in bt.items() if not k.startswith("_")}}
+    tag = cur["season"].replace("-", "_")
     (ROOT / "reports" / "tv6").mkdir(parents=True, exist_ok=True)
-    p = ROOT / "reports" / "tv6" / "cau_chuyen_2024_25.json"
+    p = ROOT / "reports" / "tv6" / f"cau_chuyen_{tag}.json"
     p.write_text(json.dumps(out, ensure_ascii=False, indent=2), encoding="utf-8")
-    summ["_lead"].to_csv(ROOT / "reports" / "tv6" / "canh_bao_hoi_cuu_2024_25.csv", index=False)
-    figure(b, desc, alerts, summ, ROOT / "reports" / "figures" / "tv6_cau_chuyen_2024_25.png")
+    figure(b, cur, ROOT / "reports" / "figures" / f"tv6_cau_chuyen_{tag}.png")
     print(json.dumps(out, ensure_ascii=False, indent=1))
     return 0
 

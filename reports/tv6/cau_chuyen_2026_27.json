@@ -1,0 +1,270 @@
+{
+  "data_version": "Bản trên máy (data/business/) · commit c2823f4c",
+  "last_week": "2026-11-21",
+  "current": {
+    "season": "2026-27",
+    "last_week": "2026-11-21",
+    "season_week": 7,
+    "preliminary_from": "2026-10-31",
+    "rate": {
+      "week": "2026-11-21",
+      "value": 4.11,
+      "prev": 3.61,
+      "wow_pct": 14.1,
+      "last_season_same_week": 0.71,
+      "x_last_season": 5.8,
+      "weeks_rising": 6,
+      "us_cdc_level": 2,
+      "same_week_nhsn_seasons": {
+        "2026-27": 4.11,
+        "2022-23": 3.3,
+        "2023-24": 1.03,
+        "2024-25": 0.72,
+        "2025-26": 0.71
+      }
+    },
+    "ili": {
+      "week": "2026-11-14",
+      "value": 3.77,
+      "season_week": 6,
+      "rank_same_week": [
+        2,
+        16
+      ],
+      "median_other_seasons": 1.86
+    },
+    "cdc_levels": {
+      "0": 3,
+      "1": 26,
+      "2": 22
+    },
+    "alert_levels_now": {
+      "thap": 29,
+      "trung_binh": 22
+    },
+    "highest_rate_now": [
+      [
+        "LA",
+        8.73
+      ],
+      [
+        "PA",
+        7.27
+      ],
+      [
+        "FL",
+        7.0
+      ]
+    ],
+    "phase": {
+      "chua_bat_dau": 29,
+      "dang_len": 22
+    },
+    "onset": {
+      "confirmed_by_week": 4,
+      "n": 22,
+      "history_median": 4.0,
+      "rank": 2,
+      "n_seasons": 10,
+      "first_week": 1,
+      "first_week_states": [
+        "CA",
+        "CO",
+        "HI",
+        "LA",
+        "OR",
+        "WA",
+        "WV"
+      ],
+      "hhs_regions": 10,
+      "ili_week": "2026-11-14",
+      "ili_above_baseline_not_onset": 17
+    },
+    "rho_lat": {
+      "n": 21,
+      "rho": 0.062,
+      "rho_pooled_tv3": 0.2663894835594012
+    },
+    "top_rising": [
+      [
+        "RI",
+        100
+      ],
+      [
+        "IN",
+        89
+      ],
+      [
+        "VT",
+        86
+      ],
+      [
+        "WY",
+        84
+      ]
+    ],
+    "forecast": {
+      "issue_week": "2026-11-21",
+      "trained_through": [
+        "2025-26"
+      ],
+      "by_horizon": {
+        "1": {
+          "target_week": "2026-11-28",
+          "levels": {
+            "thap": 26,
+            "cao": 21,
+            "trung_binh": 4
+          },
+          "expected_high": 4.3,
+          "models": {
+            "nhsn": 51
+          },
+          "top": [
+            [
+              "LA",
+              0.461
+            ],
+            [
+              "PA",
+              0.449
+            ],
+            [
+              "TN",
+              0.4
+            ],
+            [
+              "AL",
+              0.322
+            ]
+          ]
+        },
+        "2": {
+          "target_week": "2026-12-05",
+          "levels": {
+            "cao": 32,
+            "trung_binh": 11,
+            "thap": 8
+          },
+          "expected_high": 7.3,
+          "models": {
+            "nhsn": 51
+          },
+          "top": [
+            [
+              "TN",
+              0.481
+            ],
+            [
+              "PA",
+              0.459
+            ],
+            [
+              "LA",
+              0.435
+            ],
+            [
+              "AL",
+              0.43
+            ]
+          ]
+        }
+      }
+    },
+    "forecast_history": {
+      "1": {
+        "n_target_weeks": 7,
+        "mean_n_cao": 6.0,
+        "max_n_cao": 15
+      },
+      "2": {
+        "n_target_weeks": 7,
+        "mean_n_cao": 15.4,
+        "max_n_cao": 31
+      }
+    },
+    "actual_high_max": 0
+  },
+  "reference": {
+    "2022-23": {
+      "season": "2022-23",
+      "peak_rate": 8.11,
+      "peak_week": "2022-12-03",
+      "peak_season_week": 9,
+      "peak_n_high": 24,
+      "peak_rank_nhsn": 3,
+      "n_seasons_nhsn": 4,
+      "hosp_total": 228725,
+      "onset_median_week": 4.0,
+      "onset_median_date": "2022-10-29",
+      "weeks_onset_to_peak": 5,
+      "severity_median": 9.91,
+      "weeks_us_high": 1,
+      "pre_onset_dry_contiguous": [
+        25,
+        38
+      ]
+    },
+    "2024-25": {
+      "season": "2024-25",
+      "peak_rate": 16.78,
+      "peak_week": "2025-02-08",
+      "peak_season_week": 19,
+      "peak_n_high": 48,
+      "peak_rank_nhsn": 1,
+      "n_seasons_nhsn": 4,
+      "hosp_total": 551438,
+      "onset_median_week": 11.0,
+      "onset_median_date": "2024-12-14",
+      "weeks_onset_to_peak": 8,
+      "severity_median": 17.93,
+      "weeks_us_high": 10,
+      "pre_onset_dry_contiguous": [
+        21,
+        49
+      ]
+    },
+    "2025-26": {
+      "season": "2025-26",
+      "peak_rate": 12.78,
+      "peak_week": "2026-01-03",
+      "peak_season_week": 14,
+      "peak_n_high": 42,
+      "peak_rank_nhsn": 2,
+      "n_seasons_nhsn": 4,
+      "hosp_total": 336925,
+      "onset_median_week": 10.0,
+      "onset_median_date": "2025-12-06",
+      "weeks_onset_to_peak": 4,
+      "severity_median": 13.24,
+      "weeks_us_high": 3,
+      "pre_onset_dry_contiguous": [
+        22,
+        48
+      ]
+    }
+  },
+  "alert_backtest": {
+    "season": "2025-26",
+    "trained_through": "2024-25",
+    "source": "backtest Chuong 5 (backtest_2025_26.parquet, backtest_alert_lead.csv), so lieu dung nhu luc cong bo",
+    "states_reached_high": 45,
+    "states_alerted_by_first_high": 45,
+    "states_alerted_after_first_high": 0,
+    "states_never_alerted": 0,
+    "lead_weeks_median": 1.0,
+    "lead_counts": {
+      "0": 7,
+      "1": 28,
+      "2": 8,
+      "3": 1,
+      "6": 1
+    },
+    "states_alerted_never_high": [
+      "AZ",
+      "OK",
+      "TX",
+      "VT"
+    ]
+  }
+}

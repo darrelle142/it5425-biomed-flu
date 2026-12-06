@@ -1,7 +1,7 @@
-"""Trang 2 - Mua vu (RQ1, RQ2): nam nay den som hay muon, nhe hay nang?
+"""Trang 2 - Mua vu: nam nay den som hay muon, nhe hay nang?
 
-Chong cac mua theo season_week (mua cu mau xam, mua dang xem xanh duong, mua so sanh cam), dai muc nen (TV3);
-bang tuan khoi phat va dinh (TV3); phan bo tuan khoi phat theo mua; do nang theo mua (dinh nhap vien NHSN).
+Chong cac mua theo season_week (mua cu mau xam, mua dang xem xanh duong, mua so sanh cam), dai muc nen;
+bang tuan khoi phat va dinh; phan bo tuan khoi phat theo mua; do nang theo mua (dinh nhap vien NHSN).
 """
 import numpy as np
 import pandas as pd
@@ -14,7 +14,7 @@ from fluwatch.dashboard import ui
 
 c = ui.ctx()
 b = c.b
-ui.header("Mùa vụ", "Năm nay đến sớm hay muộn, nhẹ hay nặng so với các mùa trước?", "RQ1 · RQ2", c)
+ui.header("Mùa vụ", "Năm nay đến sớm hay muộn, nhẹ hay nặng so với các mùa trước?", c)
 
 OPTS = {"ili_pct": "ILI % (ILINet, có từ 2010)", "rate_flu": "Nhập viện /100.000 (NHSN, đủ từ 2022-23)",
         "ed_pct_flu": "Cấp cứu % (NSSP, từ 2022-23)"}
@@ -63,12 +63,11 @@ else:
                 f"{S.num(p[col], nd)} cao thứ {rank}/{len(pk_done)} mùa")
     else:
         head = f"Mùa {season}"
-ui.conclusion(head, "Xám: các mùa khác · xanh: mùa đang xem · cam: mùa so sánh. Nét đứt: 4 tuần sơ bộ. "
-              + ("Dải xanh nhạt: dưới mức nền ILI của mùa (TV3), tức ngoài mùa cúm." if col == "ili_pct" else ""))
+ui.conclusion(head, "Xám: các mùa khác; xanh: mùa đang xem; cam: mùa so sánh. "
+              + ("Dải nhạt: dưới mức nền ILI của mùa, tức ngoài mùa cúm (mức nền = trung bình + 2 độ lệch chuẩn của "
+                 "ILI các tuần không có cúm trong 3 mùa trước)." if col == "ili_pct" else ""))
 base = M.baseline_for(b.milestones, b.dim_state, c.states, season) if col == "ili_pct" else None
 ui.show(C.season_overlay(curves, col, meta["label"], season, compare, base, nd=nd))
-ui.source_note(f"{meta['source']} qua Delphi Epidata; nhiều bang: trung bình gia quyền dân số "
-               f"(nhập viện: tổng ca / tổng dân số). Bỏ mùa 2009-10 (chỉ có từ 01/2010).")
 
 st.divider()
 left, right = st.columns([1.05, 1])
@@ -76,7 +75,7 @@ left, right = st.columns([1.05, 1])
 # ---- bang moc mua (TV3)
 with left:
     tab = M.onset_table(b.milestones, c.states)
-    if ui.need(tab, "season_milestones.parquet (TV3)"):
+    if ui.need(tab, "mốc mùa (khởi phát, đỉnh)"):
         hist = tab[(tab["season"] < season) & tab["onset_week"].notna()]
         row = tab[tab["season"] == season]
         by = M.confirmed_by_week(b.fw, season)
@@ -103,8 +102,9 @@ with left:
             med = float(hist["onset_week"].median()) if len(hist) else np.nan
             txt = (f"Mùa {season}: {c.scope.short(b.dim_state)} chưa khởi phát (các mùa trước khởi phát trung vị tuần "
                    f"{S.num(med, 0)})")
-        ui.conclusion(txt, "Khởi phát: tuần đầu của 3 tuần liên tiếp tín hiệu ≥ mức nền, từ 2016-17 kèm xét nghiệm "
-                           "dương tính ≥ 2% (TV3). Độ nặng: đỉnh nhập viện NHSN /100.000 (từ 2021-22).")
+        ui.conclusion(txt, "Khởi phát: tuần đầu của 3 tuần liên tiếp ILI ≥ mức nền, từ 2016-17 kèm xét nghiệm "
+                           "dương tính cúm ≥ 2%. Đỉnh: tuần ILI cao nhất của mùa. Độ nặng: đỉnh nhập viện vì cúm "
+                           "/100.000 dân (từ 2021-22).")
         show = tab.copy()
         if c.scope.kind == "state":
             show["Khởi phát"] = [f"tuần {int(w)} · {S.date_short(d)}" if pd.notna(w) else "–"
@@ -149,7 +149,7 @@ with right:
                 txt = f"Mùa {season}: trung vị khởi phát tuần {S.num(g[season], 0)}, sớm thứ {rk}/{len(g)} mùa"
             else:
                 txt = "Phân bố tuần khởi phát theo mùa"
-        ui.conclusion(txt, "Mỗi chấm một bang; vạch đen = trung vị; xanh = mùa đang xem"
+        ui.conclusion(txt, "Mỗi chấm một bang; vạch đậm = trung vị; xanh = mùa đang xem"
                            + ("; hình thoi = bang đang chọn" if c.scope.kind == "state" else "")
                            + ". Từ 2016-17 (có điều kiện xét nghiệm).")
         ui.show(C.onset_strip(mm, season, highlight=[c.scope.state] if c.scope.state else None))
@@ -168,12 +168,6 @@ if m is not None:
         ui.conclusion(txt, "Hộp: phân bố đỉnh nhập viện của 51 bang trong mỗi mùa; chấm đỏ cam: bang trong phạm vi đang chọn "
                            "(khi chọn vùng hoặc bang).")
         ui.show(C.severity_chart(sev, highlight=c.states if c.scope.kind != "us" else None))
-    if b.kruskal is not None and len(b.kruskal):
-        kw = b.kruskal.set_index("metric")
-        parts = []
-        if "onset_week" in kw.index:
-            parts.append(f"tuần khởi phát ({S.pval(kw.loc['onset_week', 'p_value'])})")
-        if "peak_value" in kw.index:
-            parts.append(f"giá trị đỉnh ({S.pval(kw.loc['peak_value', 'p_value'])})")
-        st.caption("Kiểm định Kruskal-Wallis giữa 10 vùng HHS (TV3): khác biệt có ý nghĩa ở " + " và ".join(parts)
-                   + "; hậu kiểm Dunn ở Chương 3.")
+ui.source_note("ILI ILINet (từ 2010), nhập viện NHSN (đủ bang từ 2022-23), cấp cứu NSSP (từ 10/2022), xét nghiệm "
+               "FluView; CDC, qua Delphi Epidata. Nhiều bang: trung bình gia quyền dân số (nhập viện: tổng ca / tổng "
+               "dân số). Bỏ mùa 2009-10 (chuỗi bắt đầu 01/2010) và 2020-21 (gần như không có cúm) khỏi so sánh.")

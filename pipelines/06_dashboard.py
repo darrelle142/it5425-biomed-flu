@@ -4,7 +4,7 @@
     python pipelines/06_dashboard.py --local                  # dung data/business/ dang co tren may (vd. vua tu chay 03-05)
     python pipelines/06_dashboard.py --revision v2026-11-26   # dung dung ban so lieu da khoa (tag tren Hugging Face)
     python pipelines/06_dashboard.py --check                  # khong mo trinh duyet: chay thu moi trang, loi thi thoat ma 1
-    python pipelines/06_dashboard.py --figures                # hinh cho Chuong 6, slide: cau chuyen 2024-25, kiem tra mu
+    python pipelines/06_dashboard.py --figures                # hinh cho Chuong 6, slide: cau chuyen mua dang dien ra, kiem tra mu
                                                               # mau, anh chup cac trang (reports/figures/tv6_*.png)
     python pipelines/06_dashboard.py --port 8502 --headless   # cong khac, khong tu mo trinh duyet
 
@@ -28,7 +28,7 @@ ap.add_argument("--port", type=int, default=8501)
 ap.add_argument("--headless", action="store_true", help="khong tu mo trinh duyet")
 ap.add_argument("--check", action="store_true", help="chay thu moi trang bang streamlit.testing (khong mo trinh duyet)")
 ap.add_argument("--figures", action="store_true",
-                help="ve hinh cho Chuong 6 va slide (can scikit-learn, matplotlib; anh chup can Playwright)")
+                help="ve hinh cho Chuong 6 va slide (can matplotlib; anh chup can Playwright)")
 a = ap.parse_args()
 
 try:

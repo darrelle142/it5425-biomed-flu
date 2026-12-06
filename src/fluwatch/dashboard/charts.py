@@ -1,9 +1,12 @@
 """Bieu do Altair (Vega-Lite) cua dashboard. Moi ham nhan DataFrame da tinh san (metrics.py), tra alt.Chart.
 
-Quy tac (ke hoach v2 muc 9.3): tile map thay choropleth; Okabe-Ito cho nhom, mot tong mau cho cuong do, diverging
-xanh duong - cam cho ah_anomaly; so lieu so bo va gia lap ve net dut CO NHAN; cot bat dau tu 0; ty so (rate ratio)
-ve tren truc log; nhan truc tiep thay chu giai khi duoc; luoi nen nhat; khong 3D. Tieu de (cau ket luan) dat ngoai
-bieu do (ui.conclusion) de xuong dong tu nhien.
+Quy tac: tile map thay choropleth; Okabe-Ito cho nhom, mot tong mau cho cuong do, diverging cam - xam - xanh cho
+ah_anomaly; so lieu so bo va gia lap ve net dut CO NHAN; cot bat dau tu 0; ty so (rate ratio) ve tren truc log; nhan
+truc tiep thay chu giai khi duoc; luoi nen nhat; khong 3D. Tieu de (cau ket luan) dat ngoai bieu do (ui.conclusion).
+
+Nen sang/toi: Streamlit dat nen bieu do = mau nen cua theme va to truc, chu giai, tieu de o theo theme. Cac mau con lai
+chon theo nen bang bieu thuc Vega `luminance(background)` (on_bg): chu, vach, o "khong co so lieu", diem giua thang
+diverging; thang lien tuc dao dau o nen toi (gia tri nho chim vao nen); mau chu trong o tinh san cho ca hai nen.
 """
 from __future__ import annotations
 
@@ -19,17 +22,33 @@ alt.data_transformers.disable_max_rows()
 DASH_PRELIM = [5, 3]
 LBL = {"fontSize": 12}
 
+DARK = "luminance(background) < 0.5"      # bieu thuc Vega: nen bieu do la nen toi
+
+
+def on_bg(light: str, dark: str) -> alt.ExprRef:
+    """Mau doi theo nen bieu do: `light` tren nen sang, `dark` tren nen toi."""
+    return alt.ExprRef(f"{DARK} ? '{dark}' : '{light}'")
+
+
+FG = on_bg(S.INK, S.INK_DARK)                     # chu, vach chinh
+FG_MUTED = on_bg(S.MUTED, S.MUTED_DARK)           # chu phu
+NO_DATA_FILL = on_bg(S.NO_DATA_COLOR, S.NO_DATA_DARK)
+GAP = alt.ExprRef("background")                   # khe giua cac o = mau nen
+PICK_TEXT = f"{DARK} ? datum.txt_d : datum.txt_l"  # mau chu trong o: cot txt_l (nen sang), txt_d (nen toi)
+
 
 def finish(ch, stretch: bool = True):
-    """Cau hinh chung: so, ngay kieu Viet Nam; luoi nhat; chu truc du lon.
+    """Cau hinh chung: so, ngay kieu Viet Nam; chu truc du lon; chu va vach mac dinh theo nen.
 
+    Khong dat mau truc, luoi, chu giai: de theme cua Streamlit (sang/toi) to.
     autosize khai bao ro: Streamlit mac dinh 'fit' ca hai chieu, tru chu giai vao chieu cao lam o tile map bep.
     Bieu do gian theo be ngang: fit-x; bieu do kich thuoc co dinh (tile map, small multiples): pad."""
     ch = ch.properties(autosize=alt.AutoSizeParams(type="fit-x" if stretch else "pad", contains="padding"))
     return (ch.configure(locale=S.VEGA_LOCALE)
-              .configure_axis(labelFontSize=12, titleFontSize=12, gridColor="#EEEEEE", domainColor="#999999",
-                              tickColor="#999999", labelColor=S.INK, titleColor=S.INK)
+              .configure_axis(labelFontSize=12, titleFontSize=12)
               .configure_legend(labelFontSize=12, titleFontSize=12, orient="bottom", labelLimit=320, titleLimit=420)
+              .configure_text(color=FG)
+              .configure_rule(color=FG)
               .configure_view(stroke=None))
 
 
@@ -58,7 +77,7 @@ def split_prelim(df: pd.DataFrame, x: str, group: str | None = None, flag: str =
 
 PRELIM_DASH = alt.StrokeDash("kind:N", scale=alt.Scale(domain=["chính thức", "sơ bộ"], range=[[1, 0], DASH_PRELIM]),
                              legend=alt.Legend(title="Số liệu", orient="bottom", symbolType="stroke",
-                                               symbolStrokeWidth=2.5, symbolSize=300, symbolStrokeColor=S.INK))
+                                               symbolStrokeWidth=2.5, symbolSize=300, symbolStrokeColor=FG))
 
 
 # ============================== Tile map ==============================
@@ -73,52 +92,97 @@ def tile_frame(values: pd.DataFrame, in_scope: list[str] | None = None) -> pd.Da
     return d
 
 
-def tile_map(d: pd.DataFrame, color: alt.Color, tooltip: list, sub: str | None = None, size: int = 46,
-             text_dark: str | None = None) -> alt.LayerChart:
-    """Tile map 51 o. `d` tu tile_frame(); `color` la alt.Color; `sub` la cot chu dong 2 (bieu tuong, so);
-    `text_dark`: cot bool, True = chu trang tren nen dam. (Streamlit 1.45 chua cho chon tren bieu do nhieu lop, nen
-    drill-down lam qua bo loc vung -> bang o thanh ben.)"""
-    d = d.copy()
-    dark = S.as_bool(d[text_dark]).to_numpy() if text_dark else np.zeros(len(d), bool)
-    d["txt"] = np.where(dark & S.as_bool(d["in_scope"]).to_numpy(), "white", S.INK)
+class Fill:
+    """Thang mau o (tile map, heatmap): kenh mau Altair va mau o tren ca hai nen de chon mau chu trong o.
+
+    cats: {nhan: (mau nen sang, mau nen toi)} cho thang nhom/thu tu; seq: (min, max) cho thang lien tuc "blues"
+    (mien co dinh, giu nguyen giua cac tuan: chong change blindness; nen toi dao dau)."""
+
+    def __init__(self, field: str, title: str, *, cats: dict | None = None, seq: tuple | None = None,
+                 reverse: bool = False, fmt: str = ".1f"):
+        self.field, self.title, self.cats, self.seq, self.reverse, self.fmt = field, title, cats, seq, reverse, fmt
+
+    def channel(self, legend: bool = True) -> alt.Color:
+        if self.seq:
+            lg = alt.Legend(title=self.title, format=self.fmt, gradientLength=260) if legend else None
+            sc = alt.Scale(scheme=S.SEQ_SCHEME, domain=list(self.seq), clamp=True,
+                           reverse=alt.ExprRef(f"!({DARK})" if self.reverse else DARK))
+            return alt.Color(f"{self.field}:Q", scale=sc, legend=lg)
+        rng = [lt if lt == dk else on_bg(lt, dk) for lt, dk in self.cats.values()]
+        return alt.Color(f"{self.field}:N", scale=alt.Scale(domain=list(self.cats), range=rng),
+                         legend=alt.Legend(title=self.title) if legend else None)
+
+    def fills(self, values: pd.Series) -> tuple[pd.Series, pd.Series]:
+        """Mau o (nen sang, nen toi) cua tung gia tri; None neu khong co so lieu."""
+        if self.seq:
+            lo, hi = self.seq
+            t = ((pd.to_numeric(values, errors="coerce") - lo) / (hi - lo)).clip(0, 1)
+            t = 1 - t if self.reverse else t
+            return (t.map(lambda x: S.blues(x) if pd.notna(x) else None),
+                    t.map(lambda x: S.blues(1 - x) if pd.notna(x) else None))
+        return (values.map(lambda v: self.cats.get(v, (None, None))[0]),
+                values.map(lambda v: self.cats.get(v, (None, None))[1]))
+
+    def text_cols(self, d: pd.DataFrame, in_scope=None) -> pd.DataFrame:
+        """Them cot txt_l, txt_d: chu trang hay muc theo do tuong phan voi mau o; o ngoai pham vi (bi lam mo) va o
+        khong co so lieu dung mau chu cua nen."""
+        light, dark = self.fills(d[self.field])
+        ins = np.ones(len(d), bool) if in_scope is None else S.as_bool(in_scope).to_numpy()
+        d["txt_l"] = [S.text_on(f) if isinstance(f, str) and i else S.INK for f, i in zip(light, ins)]
+        d["txt_d"] = [S.text_on(f) if isinstance(f, str) and i else S.INK_DARK for f, i in zip(dark, ins)]
+        return d
+
+
+def tile_map(d: pd.DataFrame, fill: Fill, tooltip: list, sub: str | None = None, size: int = 46) -> alt.LayerChart:
+    """Tile map 51 o. `d` tu tile_frame(); `fill` la thang mau o; `sub` la cot chu dong 2 (bieu tuong, so).
+    (Streamlit 1.45 chua cho chon tren bieu do nhieu lop, nen drill-down lam qua bo loc vung -> bang o thanh ben.)"""
+    d = fill.text_cols(d.copy(), d["in_scope"])
     xs = alt.X("col:O", axis=None, scale=alt.Scale(domain=list(range(T.N_COLS)), paddingInner=0.08, paddingOuter=0))
     ys = alt.Y("row:O", axis=None, scale=alt.Scale(domain=list(range(T.N_ROWS)), paddingInner=0.08, paddingOuter=0))
     base = alt.Chart(d).encode(x=xs, y=ys)
     op = alt.condition("datum.in_scope", alt.value(1.0), alt.value(0.25))
-    op_t = alt.condition("datum.in_scope", alt.value(1.0), alt.value(0.45))
-    bg = base.mark_rect(cornerRadius=4, color=S.NO_DATA_COLOR, stroke="white", strokeWidth=1.6).encode(opacity=op,
-                                                                                                     tooltip=tooltip)
-    rect = base.mark_rect(cornerRadius=4, stroke="white", strokeWidth=1.6).encode(color=color, opacity=op, tooltip=tooltip)
+    op_t = alt.condition("datum.in_scope", alt.value(1.0), alt.value(0.5))
+    bg = base.mark_rect(cornerRadius=4, color=NO_DATA_FILL, stroke=GAP, strokeWidth=1.6).encode(opacity=op,
+                                                                                              tooltip=tooltip)
+    rect = base.mark_rect(cornerRadius=4, stroke=GAP, strokeWidth=1.6).encode(color=fill.channel(), opacity=op,
+                                                                              tooltip=tooltip)
     # vien net dut cho o so lieu so bo: lop rieng (Vega-Lite khong nhan kenh strokeDash tren rect)
     prelim = base.transform_filter("datum.prelim").mark_rect(
-        cornerRadius=4, fillOpacity=0, stroke="#333333", strokeWidth=1.5, strokeDash=[3, 2]).encode(tooltip=tooltip)
+        cornerRadius=4, fillOpacity=0, stroke=FG, strokeWidth=1.5, strokeDash=[3, 2]).encode(tooltip=tooltip)
+    txt = base.transform_calculate(txt=PICK_TEXT)
     layers = [bg, rect, prelim,
-              base.mark_text(fontSize=12, fontWeight="bold", dy=-7 if sub else 0).encode(
+              txt.mark_text(fontSize=12, fontWeight="bold", dy=-7 if sub else 0).encode(
                   text="abbr:N", color=alt.Color("txt:N", scale=None), opacity=op_t, tooltip=tooltip)]
     if sub:
-        layers.append(base.mark_text(fontSize=11, dy=8).encode(
+        layers.append(txt.mark_text(fontSize=11, dy=8).encode(
             text=f"{sub}:N", color=alt.Color("txt:N", scale=None), opacity=op_t, tooltip=tooltip))
     # mau o (thang dinh luong/nhom) va mau chu (gia tri truc tiep) la hai thang rieng
     return (alt.layer(*layers).resolve_scale(color="independent")
             .properties(width=T.N_COLS * size, height=T.N_ROWS * size))
 
 
+def alert_fill(field: str = "alert_lbl", title: str = "Mức cảnh báo") -> Fill:
+    cats = {S.alert_badge(a): (S.ALERT[a]["color"],) * 2 for a in S.ALERT_ORDER}
+    cats[S.alert_badge(None)] = (S.NO_DATA_COLOR, S.NO_DATA_DARK)
+    return Fill(field, title, cats=cats)
+
+
+def phase_fill(field: str = "phase_lbl", title: str = "Giai đoạn mùa") -> Fill:
+    cats = {S.PHASE[p]["label"]: (S.PHASE[p]["color"], S.PHASE[p]["dark"]) for p in S.PHASE_ORDER}
+    cats[S.NO_DATA["label"]] = (S.NO_DATA_COLOR, S.NO_DATA_DARK)
+    return Fill(field, title, cats=cats)
+
+
+def seq_fill(field: str, title: str, domain, reverse=False, fmt=".1f") -> Fill:
+    return Fill(field, title, seq=tuple(domain), reverse=reverse, fmt=fmt)
+
+
 def alert_color(field: str = "alert_lbl", title: str = "Mức cảnh báo") -> alt.Color:
-    dom = [S.alert_badge(a) for a in S.ALERT_ORDER] + [S.alert_badge(None)]
-    rng = [S.ALERT[a]["color"] for a in S.ALERT_ORDER] + [S.NO_DATA["color"]]
-    return alt.Color(f"{field}:N", scale=alt.Scale(domain=dom, range=rng), legend=alt.Legend(title=title))
+    return alert_fill(field, title).channel()
 
 
-def phase_color(field: str = "phase_lbl", title: str = "Giai đoạn mùa") -> alt.Color:
-    dom = [S.PHASE[p]["label"] for p in S.PHASE_ORDER] + [S.NO_DATA["label"]]
-    rng = [S.PHASE[p]["color"] for p in S.PHASE_ORDER] + [S.NO_DATA["color"]]
-    return alt.Color(f"{field}:N", scale=alt.Scale(domain=dom, range=rng), legend=alt.Legend(title=title))
-
-
-def seq_color(field: str, title: str, domain, scheme: str = S.SEQ_SCHEME, reverse=False, fmt=".1f") -> alt.Color:
-    """Thang lien tuc mot tong mau, mien co dinh (giu nguyen giua cac tuan: chong change blindness)."""
-    return alt.Color(f"{field}:Q", scale=alt.Scale(scheme=scheme, domain=list(domain), clamp=True, reverse=reverse),
-                     legend=alt.Legend(title=title, format=fmt, gradientLength=260))
+def seq_color(field: str, title: str, domain, reverse=False, fmt=".1f") -> alt.Color:
+    return seq_fill(field, title, domain, reverse, fmt).channel()
 
 
 # ============================== Duong theo thoi gian ==============================
@@ -145,7 +209,7 @@ def trend_lines(df: pd.DataFrame, y: str, title_y: str, color_by: str = "season"
     pre = df[S.as_bool(df["is_preliminary"])] if "is_preliminary" in df else df.iloc[0:0]
     if len(pre):
         p = pre.sort_values(x).tail(1)
-        layers.append(alt.Chart(p).mark_text(align="left", dx=6, dy=14, fontSize=11, color=S.MUTED).encode(
+        layers.append(alt.Chart(p).mark_text(align="left", dx=6, dy=14, fontSize=11, color=FG_MUTED).encode(
             x=f"{x}:{xt}", y=f"{y}:Q", text=alt.value("(sơ bộ)")))
     if threshold is not None and np.isfinite(threshold):
         t = pd.DataFrame({"y": [threshold], "lbl": [f"{thr_label} {S.num(threshold, nd)}"]})
@@ -165,12 +229,12 @@ def season_overlay(curves: pd.DataFrame, col: str, title_y: str, season: str, co
     if baseline is not None and np.isfinite(baseline):
         band = pd.DataFrame({"y0": [0.0], "y1": [baseline], "x0": [1], "x1": [53],
                              "lbl": [f"Dưới mức nền ({S.num(baseline, nd)}): ngoài mùa cúm"]})
-        layers.append(alt.Chart(band).mark_rect(color="#E8F1F8", opacity=0.9).encode(
+        layers.append(alt.Chart(band).mark_rect(color=S.OKABE["blue"], opacity=0.1).encode(
             x="x0:Q", x2="x1:Q", y="y0:Q", y2="y1:Q"))
         layers.append(alt.Chart(band).mark_rule(color=S.OKABE["blue"], strokeDash=[4, 3]).encode(y="y1:Q"))
         layers.append(alt.Chart(band).mark_text(align="right", x="width", dx=-4, dy=-6, color=S.OKABE["blue"],
                                                 fontSize=11).encode(y="y1:Q", text="lbl:N"))
-    layers.append(alt.Chart(past).mark_line(strokeWidth=1.1, color=S.PAST).encode(
+    layers.append(alt.Chart(past).mark_line(strokeWidth=1.1, color=on_bg(S.PAST, S.PAST_DARK)).encode(
         x=xa, y=alt.Y(f"{col}:Q", title=title_y), detail="season:N",
         tooltip=[alt.Tooltip("season:N", title="Mùa"), alt.Tooltip("week:T", title="Tuần", format="%d/%m/%Y"),
                  alt.Tooltip(f"{col}:Q", title=title_y, format=f".{nd}f")]))
@@ -188,7 +252,7 @@ def season_overlay(curves: pd.DataFrame, col: str, title_y: str, season: str, co
         pre = hi[S.as_bool(hi["is_preliminary"])]
         if len(pre):
             layers.append(alt.Chart(pre.sort_values("season_week").tail(1)).mark_text(
-                align="left", dx=6, dy=15, fontSize=11, color=S.MUTED).encode(x=xa, y=f"{col}:Q", text=alt.value("(sơ bộ)")))
+                align="left", dx=6, dy=15, fontSize=11, color=FG_MUTED).encode(x=xa, y=f"{col}:Q", text=alt.value("(sơ bộ)")))
     return alt.layer(*layers).properties(height=360)
 
 
@@ -210,7 +274,7 @@ def onset_strip(m: pd.DataFrame, season: str, highlight: list[str] | None = None
                  alt.Tooltip("onset_date:T", title="Ngày", format="%d/%m/%Y")]
     ).transform_calculate(jit="(random() - 0.5) * 14")
     med = d.groupby("season", as_index=False)["onset_week"].median()
-    ticks = alt.Chart(med).mark_tick(color=S.INK, thickness=3, size=22).encode(
+    ticks = alt.Chart(med).mark_tick(color=FG, thickness=3, size=22).encode(
         x="onset_week:Q", y=y, tooltip=[alt.Tooltip("season:N", title="Mùa"),
                                         alt.Tooltip("onset_week:Q", title="Trung vị tuần khởi phát")])
     layers = [pts, ticks]
@@ -240,7 +304,7 @@ def severity_chart(m: pd.DataFrame, highlight: list[str] | None = None) -> alt.L
 # ============================== Dia ly ==============================
 
 def heatmap(d: pd.DataFrame, order: list[str], metric: str, onset: pd.DataFrame | None = None) -> alt.LayerChart:
-    """Heatmap bang x tuan: sap bang theo `order` (khoi phat, cum, vi do); cham den = tuan khoi phat (TV3)."""
+    """Heatmap bang x tuan: sap bang theo `order` (khoi phat, cum, vi do); cham = tuan khoi phat."""
     d = d.copy()
     d["abbr"] = d["state"].str.upper()
     abbr_order = [s.upper() for s in order]
@@ -260,14 +324,15 @@ def heatmap(d: pd.DataFrame, order: list[str], metric: str, onset: pd.DataFrame 
     if onset is not None and len(onset):
         o = onset.copy()
         o["abbr"] = o["state"].str.upper()
-        layers.append(alt.Chart(o).mark_point(shape="circle", filled=True, size=26, color=S.INK).encode(
+        layers.append(alt.Chart(o).mark_point(shape="circle", filled=True, size=30, color=FG, stroke=GAP,
+                                              strokeWidth=1, strokeOpacity=1).encode(
             x=alt.X("onset_week:O"), y=y,
             tooltip=[alt.Tooltip("abbr:N", title="Bang"), alt.Tooltip("onset_week:Q", title="Tuần khởi phát")]))
     pre = d[S.as_bool(d["is_preliminary"])]
     if len(pre):
         w0 = int(pre["season_week"].min())
         lab = pd.DataFrame({"season_week": [w0], "abbr": [abbr_order[0]], "t": ["sơ bộ →"]})
-        layers.append(alt.Chart(lab).mark_text(align="left", dy=-12, fontSize=11, color=S.MUTED).encode(
+        layers.append(alt.Chart(lab).mark_text(align="left", dy=-12, fontSize=11, color=FG_MUTED).encode(
             x="season_week:O", y=y, text="t:N"))
     return alt.layer(*layers).properties(height=13 * len(order))
 
@@ -291,39 +356,42 @@ def rising_bars(d: pd.DataFrame, names: dict, highlight: str | None = None) -> a
 
 # ============================== Yeu to anh huong ==============================
 
-def humidity_small_multiples(d: pd.DataFrame, panels: list[str], ili_max: float) -> alt.FacetChart:
-    """Moi o mot bang (hoac vung): nen soc mau = ah_anomaly (cam: kho hon binh thuong, xanh: am hon); duong den = ILI;
-    vach doc = tuan khoi phat (TV3). Chung truc y de so sanh cong bang."""
-    ah = alt.Color("ah_anomaly:Q", scale=alt.Scale(scheme=S.DIVERGING_SCHEME, domain=[-2, 2], domainMid=0, reverse=True,
-                                                   clamp=True),
+def humidity_small_multiples(d: pd.DataFrame, panels: list[str], ili_max: float, columns: int = 5,
+                             width: int = 180) -> alt.FacetChart:
+    """Moi o mot bang (hoac vung): nen soc mau = ah_anomaly (cam: kho hon binh thuong, xanh: am hon, xam: binh
+    thuong); duong = ILI (vien mau nen de noi tren soc mau); vach doc = tuan khoi phat. Chung truc y."""
+    lo, mid, hi = (on_bg(a, b) for a, b in zip(S.DIVERGING["light"], S.DIVERGING["dark"]))
+    ah = alt.Color("ah_anomaly:Q", scale=alt.Scale(domain=[-2, 0, 2], range=[lo, mid, hi], clamp=True),
                    legend=alt.Legend(title="Độ ẩm tuyệt đối so với bình thường (g/m³)", format=".1f", gradientLength=240))
     x = alt.X("week:T", title=None, axis=alt.Axis(format="%m/%y", labelAngle=0, tickCount=4))
+    y = alt.Y("ili_pct:Q", title="ILI %", scale=alt.Scale(domain=[0, ili_max], nice=False))
     # soc mau phu dung tuan (thu Bay ket thuc tuan +/- 3,5 ngay): week_a, week_b tinh o trang Yeu to
-    stripes = alt.Chart().mark_rect(opacity=0.75).encode(x=alt.X("week_a:T", title=None), x2="week_b:T", color=ah)
-    line = alt.Chart().mark_line(color=S.INK, strokeWidth=1.8).encode(
-        x=x, y=alt.Y("ili_pct:Q", title="ILI %", scale=alt.Scale(domain=[0, ili_max], nice=False)),
+    stripes = alt.Chart().mark_rect(opacity=0.9).encode(x=alt.X("week_a:T", title=None), x2="week_b:T", color=ah)
+    halo = alt.Chart().mark_line(color=GAP, strokeWidth=4.2, opacity=0.85).encode(x=x, y=y)
+    line = alt.Chart().mark_line(color=FG, strokeWidth=1.8).encode(
+        x=x, y=y,
         tooltip=[alt.Tooltip("panel:N", title=""), alt.Tooltip("week:T", title="Tuần", format="%d/%m/%Y"),
                  alt.Tooltip("ili_pct:Q", title="ILI %", format=".2f"),
                  alt.Tooltip("ah_anomaly:Q", title="Độ ẩm so với bình thường", format="+.2f")])
-    rule = alt.Chart().transform_filter("datum.is_onset").mark_rule(color=S.INK, strokeWidth=2, strokeDash=[4, 2]).encode(x=x)
-    return (alt.layer(stripes, line, rule, data=d).properties(width=190, height=110)
+    rule = alt.Chart().transform_filter("datum.is_onset").mark_rule(color=FG, strokeWidth=2, strokeDash=[4, 2]).encode(x=x)
+    return (alt.layer(stripes, halo, line, rule, data=d).properties(width=width, height=110)
             .facet(facet=alt.Facet("panel:N", sort=panels, title=None, header=alt.Header(labelFontSize=12,
                                                                                        labelFontWeight="bold")),
-                   columns=4)
+                   columns=columns)
             .resolve_scale(x="shared", y="shared"))
 
 
 def event_study(es: pd.DataFrame, null_mean: float | None = None) -> alt.LayerChart:
     """Do am truoc/sau khoi phat (tuan 0): duong = trung binh, dai = KTC 95% bootstrap theo bang; vung xam = cua so
-    2-4 tuan truoc khoi phat dung trong kiem chung Shaman cua TV4."""
+    2-4 tuan truoc khoi phat (kiem chung Shaman 2010)."""
     x = alt.X("rel:Q", title="Số tuần so với tuần khởi phát (0 = tuần khởi phát)", scale=alt.Scale(nice=False))
     win = pd.DataFrame({"a": [-4.5], "b": [-1.5], "t": ["2–4 tuần trước khởi phát"]})
     layers = [
-        alt.Chart(win).mark_rect(color="#EEEEEE").encode(x="a:Q", x2="b:Q"),
-        alt.Chart(win).mark_text(align="left", baseline="top", dx=3, dy=4, y=0, fontSize=11, color=S.MUTED)
+        alt.Chart(win).mark_rect(color=on_bg("#EEEEEE", "#252A34")).encode(x="a:Q", x2="b:Q"),
+        alt.Chart(win).mark_text(align="left", baseline="top", dx=3, dy=4, y=0, fontSize=11, color=FG_MUTED)
         .encode(x="a:Q", text="t:N"),
         alt.Chart(pd.DataFrame({"y": [0]})).mark_rule(color="#888").encode(y="y:Q"),
-        alt.Chart(pd.DataFrame({"x": [0]})).mark_rule(color=S.INK, strokeDash=[4, 2]).encode(x="x:Q"),
+        alt.Chart(pd.DataFrame({"x": [0]})).mark_rule(color=FG, strokeDash=[4, 2]).encode(x="x:Q"),
         alt.Chart(es).mark_area(color=S.OKABE["orange"], opacity=0.25).encode(x=x, y="lo:Q", y2="hi:Q"),
         alt.Chart(es).mark_line(color=S.OKABE["vermillion"], strokeWidth=2.6, point=True).encode(
             x=x, y=alt.Y("mean:Q", title="Độ ẩm tuyệt đối so với bình thường (g/m³)"),
@@ -354,14 +422,14 @@ def lag_bars(lc: pd.DataFrame) -> alt.LayerChart:
                  alt.Tooltip("rho_median:Q", title="ρ trung vị", format="+.3f"),
                  alt.Tooltip("ci_low:Q", title="KTC dưới", format="+.3f"), alt.Tooltip("ci_high:Q", title="KTC trên", format="+.3f"),
                  alt.Tooltip("share_negative:Q", title="Tỷ lệ bang ρ < 0", format=".0%")])
-    err = alt.Chart(d).mark_errorbar(ticks=True, color=S.INK).encode(
+    err = alt.Chart(d).mark_errorbar(ticks=True, color=FG).encode(
         x=x, xOffset="yeu_to:N", y=alt.Y("ci_low:Q", title="Tương quan Spearman (trung vị các bang)"), y2="ci_high:Q")
-    zero = alt.Chart(pd.DataFrame({"y": [0]})).mark_rule(color="#666").encode(y="y:Q")
+    zero = alt.Chart(pd.DataFrame({"y": [0]})).mark_rule(color=FG_MUTED).encode(y="y:Q")
     return alt.layer(bars, err, zero).properties(height=280)
 
 
 def forest(fr: pd.DataFrame) -> alt.LayerChart:
-    """Forest plot rate ratio (truc log; 1 = khong lien he). Mau theo nhom yeu to giong hinh cua TV4."""
+    """Forest plot rate ratio (truc log; 1 = khong lien he). Mau theo nhom yeu to."""
     col = alt.Color("group:N", scale=alt.Scale(domain=["Độ ẩm", "PM2.5", "Vaccine", "Nghỉ lễ"],
                                                range=[S.OKABE["blue"], S.OKABE["orange"], S.OKABE["vermillion"], "#7F7F7F"]),
                     legend=None)
@@ -378,11 +446,11 @@ def forest(fr: pd.DataFrame) -> alt.LayerChart:
     ci = alt.Chart(fr).mark_rule(strokeWidth=2.4).encode(x=alt.X("ci_low:Q", scale=xs), x2="ci_high:Q", y=y,
                                                           color=col, tooltip=tip)
     pt = alt.Chart(fr).mark_point(filled=True, size=70, opacity=1).encode(x=x, y=y, color=col, tooltip=tip)
-    txt = alt.Chart(fr).mark_text(align="left", dx=8, fontSize=11, color=S.MUTED).encode(
+    txt = alt.Chart(fr).mark_text(align="left", dx=8, fontSize=11, color=FG_MUTED).encode(
         x=alt.X("ci_high:Q", scale=xs), y=y,
         text=alt.Text("txt:N")).transform_calculate(
         txt="format(datum.rr, '.3f') + ' (' + format(datum.ci_low, '.3f') + '–' + format(datum.ci_high, '.3f') + ')'")
-    one = alt.Chart(pd.DataFrame({"x": [1.0]})).mark_rule(color=S.INK).encode(x=alt.X("x:Q", scale=xs))
+    one = alt.Chart(pd.DataFrame({"x": [1.0]})).mark_rule(color=FG).encode(x=alt.X("x:Q", scale=xs))
     return alt.layer(one, ci, pt, txt).properties(height=30 * len(fr) + 20)
 
 
@@ -391,7 +459,7 @@ def vax_scatter(d: pd.DataFrame, highlight: list[str] | None = None) -> alt.Laye
     d = d.copy()
     d["is_hl"] = d["state"].isin(highlight or d["state"].unique())
     seasons = sorted(d["season"].unique())
-    pal = [S.OKABE[k] for k in ("sky", "green", "purple", "vermillion", "blue", "orange", "black")][:len(seasons)]
+    pal = [S.OKABE[k] for k in ("sky", "green", "purple", "vermillion", "blue", "orange", "grey")][:len(seasons)]
     col = alt.Color("season:N", scale=alt.Scale(domain=seasons, range=pal), legend=alt.Legend(title="Mùa"))
     pts = alt.Chart(d).mark_circle(size=55).encode(
         x=alt.X("flu_vax_pct:Q", title="Độ phủ vaccine cúm cuối mùa (%)", scale=alt.Scale(zero=False)),
@@ -411,7 +479,9 @@ def prob_bars(d: pd.DataFrame) -> alt.LayerChart:
     d = d.copy()
     d["tam"] = d["horizon"].map({1: "1 tuần tới", 2: "2 tuần tới"}) + " (" + d["target_week"].dt.strftime("%d/%m") + ")"
     d["alert_lbl"] = d["alert_level"].map(lambda a: S.alert_badge(a))
-    d["thr_txt"] = d["thr"].map(lambda t: f"ngưỡng Cao ≈ {S.num(t * 100, 1)}%" if pd.notna(t) else "")
+    approx = d["thr_approx"] if "thr_approx" in d else pd.Series(False, index=d.index)   # nguong suy ra: ghi "≈"
+    d["thr_txt"] = [f"ngưỡng Cao {'≈ ' if a else ''}{S.num(t * 100, 1)}%" if pd.notna(t) else ""
+                    for t, a in zip(d["thr"], approx)]
     xmax = float(min(1.0, max(0.2, 1.3 * float(np.nanmax(d[["prob_exceed", "thr"]].to_numpy())))))
     xs = alt.Scale(domain=[0, xmax])
     x = alt.X("prob_exceed:Q", title="Xác suất vượt mức Cao", scale=xs, axis=alt.Axis(format=".0%"))
@@ -423,10 +493,27 @@ def prob_bars(d: pd.DataFrame) -> alt.LayerChart:
                  alt.Tooltip("model:N", title="Mô hình")])
     txt = alt.Chart(d).mark_text(align="left", dx=5, fontSize=12, fontWeight="bold").encode(
         x="prob_exceed:Q", y=y, text=alt.Text("prob_exceed:Q", format=".1%"))
-    tick = alt.Chart(d).mark_tick(color=S.INK, thickness=2.5, size=34).encode(x=alt.X("thr:Q", scale=xs), y=y)
-    ttxt = alt.Chart(d).mark_text(align="left", dx=4, dy=-19, fontSize=10, color=S.MUTED).encode(
+    tick = alt.Chart(d).mark_tick(color=FG, thickness=2.5, size=34).encode(x=alt.X("thr:Q", scale=xs), y=y)
+    ttxt = alt.Chart(d).mark_text(align="left", dx=4, dy=-19, fontSize=10, color=FG_MUTED).encode(
         x=alt.X("thr:Q", scale=xs), y=y, text="thr_txt:N")
     return alt.layer(bars, tick, txt, ttxt).properties(height=130)
+
+
+def top_prob_bars(d: pd.DataFrame, n: int = 12) -> alt.LayerChart:
+    """Cac bang co xac suat vuot muc Cao cao nhat (tam dang chon): cot ngang tu 0, mau = muc canh bao du bao (nhan
+    bang da kem bieu tuong nen khong can chu giai), so % o dau cot. `d` co cot lbl, prob_exceed, alert_level, thr."""
+    d = d.nlargest(n, "prob_exceed").copy()
+    d["alert_lbl"] = d["alert_level"].map(lambda a: S.alert_badge(a))
+    y = alt.Y("lbl:N", sort=list(d["lbl"]), title=None, axis=alt.Axis(labelLimit=220))
+    x = alt.X("prob_exceed:Q", title="Xác suất vượt mức Cao", scale=alt.Scale(domain=[0, 1]),
+              axis=alt.Axis(format=".0%"))
+    tip = [alt.Tooltip("lbl:N", title="Bang"), alt.Tooltip("prob_exceed:Q", title="Xác suất", format=".1%"),
+           alt.Tooltip("alert_lbl:N", title="Mức dự báo"), alt.Tooltip("thr:Q", title="Ngưỡng Cao", format=".1%")]
+    bars = alt.Chart(d).mark_bar(height=16, cornerRadiusEnd=3).encode(
+        x=x, y=y, color=alert_fill().channel(legend=False), tooltip=tip)
+    txt = alt.Chart(d).mark_text(align="left", dx=4, fontSize=11).encode(
+        x="prob_exceed:Q", y=y, text=alt.Text("prob_exceed:Q", format=".0%"))
+    return alt.layer(bars, txt).properties(height=max(140, 26 * len(d)))
 
 
 def prob_history(d: pd.DataFrame, high_weeks: pd.DataFrame, thr: float | None) -> alt.LayerChart:
@@ -449,12 +536,12 @@ def prob_history(d: pd.DataFrame, high_weeks: pd.DataFrame, thr: float | None) -
                  alt.Tooltip("tam:N", title="Tầm"), alt.Tooltip("prob_exceed:Q", title="Xác suất", format=".1%"),
                  alt.Tooltip("split:N", title="Tập"), alt.Tooltip("model:N", title="Mô hình")]))
     if thr is not None:
-        layers.append(alt.Chart(pd.DataFrame({"y": [thr]})).mark_rule(color=S.INK, strokeDash=[3, 2]).encode(y="y:Q"))
+        layers.append(alt.Chart(pd.DataFrame({"y": [thr]})).mark_rule(color=FG, strokeDash=[3, 2]).encode(y="y:Q"))
     return alt.layer(*layers).properties(height=260)
 
 
 def whatif_chart(d: pd.DataFrame) -> alt.LayerChart:
-    """What-if vaccine +10 diem % (TV4): ILI that (lien) va kich ban gia lap (dut, dai = KTC 95%), nhan 'Giả lập'."""
+    """What-if vaccine +10 diem %: ILI that (lien) va kich ban gia lap (dut, dai = KTC 95%), nhan 'Giả lập'."""
     x = alt.X("week:T", title=None, axis=alt.Axis(format="%d/%m/%y"))
     band = alt.Chart(d).mark_area(color=S.OKABE["orange"], opacity=0.18).encode(x=x, y="value_scenario_lo:Q",
                                                                                 y2="value_scenario_hi:Q")
@@ -498,7 +585,7 @@ def roc_chart(roc: pd.DataFrame, target: str, models: list[str], youden: dict | 
     if youden:
         y = pd.DataFrame([youden]).assign(t=f"ngưỡng Youden {S.num(youden['threshold'] * 100, 1)}%: độ nhạy "
                                             f"{S.num(youden['tpr'] * 100, 0)}%, đặc hiệu {S.num((1 - youden['fpr']) * 100, 0)}%")
-        layers += [alt.Chart(y).mark_point(shape="circle", size=140, filled=False, strokeWidth=2.5, color=S.INK).encode(
+        layers += [alt.Chart(y).mark_point(shape="circle", size=140, filled=False, strokeWidth=2.5, color=FG).encode(
             x="fpr:Q", y="tpr:Q"),
             alt.Chart(y).mark_text(align="left", dx=16, dy=30, fontSize=11).encode(x="fpr:Q", y="tpr:Q", text="t:N")]
     return alt.layer(*layers).properties(height=360, width=380)
@@ -534,7 +621,7 @@ def backtest_chart(g: pd.DataFrame, first_alert=None) -> alt.LayerChart:
                  alt.Tooltip("cdc_level:Q", title="Mức CDC thực tế"), alt.Tooltip("model_best:N", title="Mô hình")]))
     thr = g["thr_best"].dropna()
     if len(thr):
-        layers.append(alt.Chart(g.dropna(subset=["thr_best"])).mark_line(color=S.INK, strokeDash=[3, 2], interpolate="step")
+        layers.append(alt.Chart(g.dropna(subset=["thr_best"])).mark_line(color=FG, strokeDash=[3, 2], interpolate="step")
                       .encode(x=x, y="thr_best:Q"))
     if first_alert is not None and pd.notna(first_alert):
         fa = pd.DataFrame({"week": [pd.Timestamp(first_alert)], "t": [f"cảnh báo đầu tiên {S.date_short(first_alert)}"]})
@@ -550,12 +637,13 @@ def coverage_heatmap(cov: pd.DataFrame) -> alt.LayerChart:
     d["flag_txt"] = np.where(d["flag"], "×", "")
     y = alt.Y("abbr:N", title=None, axis=alt.Axis(labelFontSize=9, labelOverlap=False))
     x = alt.X("year:O", title=None, axis=alt.Axis(labelAngle=0))
-    rect = alt.Chart(d).mark_rect(stroke="#EEEEEE", strokeWidth=0.5).encode(
-        x=x, y=y, color=alt.Color("missing_pct:Q", scale=alt.Scale(domain=[0, 100], range=["#FFFFFF", S.OKABE["vermillion"]]),
+    rect = alt.Chart(d).mark_rect(stroke=GAP, strokeWidth=0.5).encode(
+        x=x, y=y, color=alt.Color("missing_pct:Q", scale=alt.Scale(domain=[0, 100], range=[on_bg("#F7F7F7", "#1C1F26"),
+                                                                                         S.OKABE["vermillion"]]),
                                   legend=alt.Legend(title="% tuần thiếu", format=".0f")),
         tooltip=[alt.Tooltip("abbr:N", title="Bang"), alt.Tooltip("year:O", title="Năm"),
                  alt.Tooltip("missing_pct:Q", title="% thiếu", format=".1f"), alt.Tooltip("weeks:Q", title="Số tuần")])
-    txt = alt.Chart(d).mark_text(fontSize=9, color="white").encode(x=x, y=y, text="flag_txt:N")
+    txt = alt.Chart(d).mark_text(fontSize=9, color=FG).encode(x=x, y=y, text="flag_txt:N")
     return alt.layer(rect, txt).properties(height=13 * d["abbr"].nunique())
 
 
@@ -565,23 +653,23 @@ def completeness_chart(d: pd.DataFrame) -> alt.LayerChart:
     x = alt.X("wk:O", title="Tuần kết thúc", sort=list(dict.fromkeys(d.sort_values("week")["wk"])),
               axis=alt.Axis(labelAngle=0))
     y = alt.Y("source:N", title=None, axis=alt.Axis(labelLimit=220))
-    rect = alt.Chart(d).mark_rect().encode(
-        x=x, y=y, color=alt.Color("n_states:Q", scale=alt.Scale(scheme=S.SEQ_SCHEME, domain=[0, 51]),
-                                  legend=alt.Legend(title="Số bang có số liệu")),
+    fill = seq_fill("n_states", "Số bang có số liệu", (0, 51), fmt=".0f")
+    d = fill.text_cols(d)
+    rect = alt.Chart(d).mark_rect(stroke=GAP, strokeWidth=1).encode(
+        x=x, y=y, color=fill.channel(),
         tooltip=[alt.Tooltip("source:N", title="Nguồn"), alt.Tooltip("week:T", title="Tuần", format="%d/%m/%Y"),
                  alt.Tooltip("n_states:Q", title="Số bang")])
-    txt = alt.Chart(d).mark_text(fontSize=11).encode(
-        x=x, y=y, text="n_states:Q",
-        color=alt.condition("datum.n_states > 30", alt.value("white"), alt.value(S.INK)))
-    return alt.layer(rect, txt).properties(height=34 * d["source"].nunique())
+    txt = alt.Chart(d).transform_calculate(txt=PICK_TEXT).mark_text(fontSize=11).encode(
+        x=x, y=y, text="n_states:Q", color=alt.Color("txt:N", scale=None))
+    # mau chu (scale=None) va thang mau o phai tach rieng, neu khong Vega-Lite gop hai thang va loi khi bien dich
+    return alt.layer(rect, txt).resolve_scale(color="independent").properties(height=34 * d["source"].nunique())
 
 
 def phase_bar(counts: pd.DataFrame) -> alt.LayerChart:
     """So bang o moi giai doan mua (cot tu 0, mau sequential 4 bac kem nhan chu)."""
     y = alt.Y("phase_lbl:N", sort=[S.PHASE[p]["label"] for p in S.PHASE_ORDER] + [S.NO_DATA["label"]], title=None)
     xmax = float(counts["n"].max()) * 1.15 + 1
-    col = phase_color()
-    col.legend = None
+    col = phase_fill().channel(legend=False)
     bars = alt.Chart(counts).mark_bar(height=20, stroke="#888", strokeWidth=0.5).encode(
         x=alt.X("n:Q", title="Số bang", scale=alt.Scale(domain=[0, xmax], nice=False)), y=y, color=col,
         tooltip=[alt.Tooltip("phase_lbl:N", title="Giai đoạn"), alt.Tooltip("n:Q", title="Số bang")])
