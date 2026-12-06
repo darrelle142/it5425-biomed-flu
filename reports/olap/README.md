@@ -1,6 +1,6 @@
 # Truy van OLAP mau tren kho du lieu
 
-Sinh tu dong boi `python pipelines/02_warehouse.py --steps olap` luc 2026-11-16 23:07, tren `data/business/fluwatch.duckdb`. Do do ty le khi roll-up duoc gop co trong so (xem docstring `src/fluwatch/warehouse/olap.py`).
+Sinh tu dong boi `python pipelines/02_warehouse.py --steps olap` luc 2026-12-06 11:07, tren `data/business/fluwatch.duckdb`. Do do ty le khi roll-up duoc gop co trong so (xem docstring `src/fluwatch/warehouse/olap.py`).
 
 ## 1. Roll-up: Bang -> toan quoc, tuan -> mua: dinh nhap vien toan quoc moi mua (chi cac mua co NHSN)
 
@@ -16,8 +16,8 @@ GROUP BY season ORDER BY season
 | 2022-23 | 8.11 | 2022-12-03 | 228725 |
 | 2023-24 | 6.55 | 2023-12-30 | 247152 |
 | 2024-25 | 16.78 | 2025-02-08 | 551438 |
-| 2025-26 | 12.78 | 2026-01-03 | 336899 |
-| 2026-27 | 2.84 | 2026-11-07 | 32766 |
+| 2025-26 | 12.78 | 2026-01-03 | 336925 |
+| 2026-27 | 4.11 | 2026-11-21 | 59025 |
 
 ## 2. Roll-up: Bang -> vung HHS: ILI ca mua theo vung, mua 2024-25 (co trong so luot kham)
 
@@ -101,16 +101,16 @@ ORDER BY rate_flu DESC LIMIT 10
 
 | state | state_name | rate_flu | cdc_level_name | wow_pct | is_preliminary |
 | --- | --- | --- | --- | --- | --- |
-| la | Louisiana | 6.67 | trung_binh | 23.5 | True |
-| fl | Florida | 5.68 | trung_binh | 0.5 | True |
-| hi | Hawaii | 4.8 | trung_binh | 24.0 | True |
-| nj | New Jersey | 4.09 | thap | 48.2 | True |
-| pa | Pennsylvania | 4.05 | thap | -8.8 | True |
-| sc | South Carolina | 3.94 | trung_binh | 40.2 | True |
-| tn | Tennessee | 3.64 | trung_binh | 33.8 | True |
-| tx | Texas | 3.6 | thap | 25.0 | True |
-| ms | Mississippi | 3.48 | trung_binh | 15.6 | True |
-| al | Alabama | 3.41 | trung_binh | 8.6 | True |
+| la | Louisiana | 8.73 | trung_binh | 3.9 | True |
+| pa | Pennsylvania | 7.27 | trung_binh | 23.2 | True |
+| fl | Florida | 7.0 | trung_binh | 3.7 | True |
+| de | Delaware | 6.13 | trung_binh | 6.8 | True |
+| tn | Tennessee | 5.87 | trung_binh | 40.1 | True |
+| ms | Mississippi | 5.47 | trung_binh | -17.5 | True |
+| al | Alabama | 5.45 | trung_binh | 34.2 | True |
+| tx | Texas | 5.13 | trung_binh | 19.0 | True |
+| ky | Kentucky | 4.92 | trung_binh | 15.0 | True |
+| nv | Nevada | 4.84 | trung_binh | 4.1 | True |
 
 ## 6. Dice: Loc nhieu chieu: vung 4, mua 2022-23 -> 2025-26, tuan 40 -> 20; so tuan o muc Cao tro len
 

@@ -1,6 +1,6 @@
 {
- "built_at": "2026-11-16T23:07:46",
- "business_built_at": "2026-11-16T23:07:42",
+ "built_at": "2026-12-06T11:10:37",
+ "business_built_at": "2026-11-30T14:34:55",
  "rules": [
   {
    "rule": "V01",
@@ -8,7 +8,7 @@
    "name": "Tỷ lệ % nằm trong 0–100",
    "table": "fact_flu_week",
    "severity": "loi",
-   "checked": 144890,
+   "checked": 145302,
    "violations": 0,
    "status": "DAT",
    "error": ""
@@ -30,7 +30,7 @@
    "name": "Số đếm là số nguyên ≥ 0",
    "table": "fact_flu_week",
    "severity": "loi",
-   "checked": 276493,
+   "checked": 277043,
    "violations": 0,
    "status": "DAT",
    "error": ""
@@ -41,7 +41,7 @@
    "name": "Tỷ suất nhập viện (ca/100.000 dân/tuần) trong 0–100",
    "table": "fact_flu_week",
    "severity": "loi",
-   "checked": 22807,
+   "checked": 22921,
    "violations": 0,
    "status": "DAT",
    "error": ""
@@ -52,7 +52,7 @@
    "name": "Thời tiết, PM2.5 trong miền vật lý (°C −60–55; g/m³ 0–40; µg/m³ 0–1000)",
    "table": "fact_flu_week",
    "severity": "loi",
-   "checked": 145556,
+   "checked": 145964,
    "violations": 0,
    "status": "DAT",
    "error": ""
@@ -63,7 +63,7 @@
    "name": "WVAL nước thải trong miền hợp lý 0–100 (Very High của CDC từ 15,6)",
    "table": "fact_flu_week",
    "severity": "canh_bao",
-   "checked": 9831,
+   "checked": 9877,
    "violations": 0,
    "status": "DAT",
    "error": ""
@@ -74,7 +74,7 @@
    "name": "Giá trị danh mục hợp lệ (mức CDC, cờ 0/1, nguồn PM2.5, mã bang)",
    "table": "fact_flu_week",
    "severity": "loi",
-   "checked": 211409,
+   "checked": 212021,
    "violations": 0,
    "status": "DAT",
    "error": ""
@@ -85,7 +85,7 @@
    "name": "Tuần là thứ Bảy kết thúc tuần MMWR; mùa dạng YYYY-YY",
    "table": "fact_flu_week",
    "severity": "loi",
-   "checked": 89760,
+   "checked": 89964,
    "violations": 0,
    "status": "DAT",
    "error": ""
@@ -96,7 +96,7 @@
    "name": "Khóa chính không trống, không trùng (fact: bang × tuần; season: bang × mùa; dim)",
    "table": "*",
    "severity": "loi",
-   "checked": 46800,
+   "checked": 46902,
    "violations": 0,
    "status": "DAT",
    "error": ""
@@ -107,7 +107,7 @@
    "name": "Đủ khung 51 bang × mọi tuần (không mất dòng, không mất khối tuần)",
    "table": "fact_flu_week",
    "severity": "loi",
-   "checked": 44880,
+   "checked": 44982,
    "violations": 0,
    "status": "DAT",
    "error": ""
@@ -118,7 +118,7 @@
    "name": "ILI nhất quán trong dòng: num_ili ≤ num_patients; ili_pct = num_ili / num_patients × 100",
    "table": "fact_flu_week",
    "severity": "loi",
-   "checked": 41529,
+   "checked": 41580,
    "violations": 0,
    "status": "DAT",
    "error": ""
@@ -129,7 +129,7 @@
    "name": "Mẫu số bằng 0 thì tỷ lệ phải để trống (không có báo cáo ≠ không có cúm)",
    "table": "fact_flu_week",
    "severity": "loi",
-   "checked": 62909,
+   "checked": 63005,
    "violations": 0,
    "status": "DAT",
    "error": ""
@@ -140,7 +140,7 @@
    "name": "Cờ missing_* khớp với ô giá trị tương ứng",
    "table": "fact_flu_week",
    "severity": "loi",
-   "checked": 359040,
+   "checked": 359856,
    "violations": 0,
    "status": "DAT",
    "error": ""
@@ -151,7 +151,7 @@
    "name": "Biến trễ khớp giá trị tuần trước của cùng bang (col_lagk tuần t = col tuần t−k)",
    "table": "fact_flu_week",
    "severity": "loi",
-   "checked": 1432692,
+   "checked": 1435956,
    "violations": 0,
    "status": "DAT",
    "error": ""
@@ -162,7 +162,7 @@
    "name": "Biến phái sinh khớp: wow_pct, ili_wow_pct; mức CDC tính lại từ rate_flu và ngưỡng",
    "table": "fact_flu_week",
    "severity": "loi",
-   "checked": 134640,
+   "checked": 134946,
    "violations": 0,
    "status": "DAT",
    "error": ""
@@ -173,7 +173,7 @@
    "name": "Cờ is_preliminary đúng 4 tuần cuối",
    "table": "fact_flu_week",
    "severity": "loi",
-   "checked": 44880,
+   "checked": 44982,
    "violations": 0,
    "status": "DAT",
    "error": ""
@@ -184,7 +184,7 @@
    "name": "rate_flu khớp hosp_flu / dân số × 100.000 (dân số suy ra = trung vị theo bang × mùa), lệch ≤ 5%",
    "table": "fact_flu_week",
    "severity": "canh_bao",
-   "checked": 13924,
+   "checked": 14026,
    "violations": 4,
    "status": "CANH_BAO",
    "error": ""
@@ -206,7 +206,7 @@
    "name": "Khóa ngoại: fact.state, fact.week, season.state, season.season đều có trong dim",
    "table": "*",
    "severity": "loi",
-   "checked": 91596,
+   "checked": 91800,
    "violations": 0,
    "status": "DAT",
    "error": ""
@@ -217,7 +217,7 @@
    "name": "Thuộc tính thời gian trong fact khớp dim_time (epiweek, mùa, tuần trong mùa, nghỉ lễ)",
    "table": "fact_flu_week",
    "severity": "loi",
-   "checked": 359040,
+   "checked": 359856,
    "violations": 0,
    "status": "DAT",
    "error": ""
@@ -250,7 +250,7 @@
    "name": "Vaccine trong fact_flu_week khớp fact_season_summary theo (bang, mùa)",
    "table": "fact_flu_week",
    "severity": "loi",
-   "checked": 44880,
+   "checked": 44982,
    "violations": 0,
    "status": "DAT",
    "error": ""
@@ -261,7 +261,7 @@
    "name": "Mọi cột của bảng business đều có trong từ điển dữ liệu (catalog.py) và ngược lại",
    "table": "*",
    "severity": "loi",
-   "checked": 160,
+   "checked": 163,
    "violations": 0,
    "status": "DAT",
    "error": ""
@@ -294,7 +294,7 @@
    "name": "Đối soát lineage: mỗi ô nguồn trong business bằng đúng ô trong clean/ (không mất, không sửa)",
    "table": "fact_flu_week",
    "severity": "loi",
-   "checked": 1032240,
+   "checked": 1034586,
    "violations": 0,
    "status": "DAT",
    "error": ""
@@ -313,7 +313,7 @@
  ],
  "revised_in_snapshot": {
   "M01": 3,
-  "M02": 12
+  "M02": 13
  },
  "coverage_flagged_cells": 293,
  "coverage_cells": 4896
